@@ -47,7 +47,7 @@ const EDA_DRC = "https://docs.easyeda.com/en/PCB/Design-Rule-Check/";
 
 export const lesson: Lesson = {
   id: "meet-the-board",
-  n: 10,
+  n: 11,
   title: "How the reading board was made",
   kicker: "The board",
   lede: `How the reading board went from a drawing of its circuit, to copper on a board, to ${ORDER.boards} boards from a factory.`,

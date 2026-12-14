@@ -1,0 +1,20 @@
+{
+ "source": "srl_rummy-00186__train.npz",
+ "trajectory": 8,
+ "sourceFrames": [
+  0,
+  249
+ ],
+ "step": 2,
+ "frames": 125,
+ "nPc": 512,
+ "nTac": 512,
+ "joints": 16,
+ "unit": 0.0005,
+ "origin": [
+  0.67803,
+  -0.359277,
+  0.767383
+ ],
+ "layout": "uint16 camera points [frames][nPc][3], uint16 touch points [frames][nTac][3], uint8 readings [frames][nTac], pad to 4, float32 joints [frames][16]"
+}

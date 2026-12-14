@@ -19,6 +19,9 @@ import { lesson as l12 } from "./12-build-your-own";
 // 2026-10-25 (PLAN-section2-3.md v0.2.2): Section 2 "On a robot" (2.1-2.2, Fig 5 gripper) and Section 3 "In simulation"
 // (3.1-3.6, the in-browser touch engine shared/models/touchsim.mjs and its cards, src/widgets/sim-*.ts).
 import { lesson as l21 } from "./21-put-on-a-robot";
+// 2026-11-21 (user): 1.6 "What touch lets a robot do" (./23-real-robot.ts, the old placeholder's id): real footage from
+// Touch in the Wild and VT-Refine, the way on to deeper learning. Every lesson after it moved down one place (n 7-16).
+import { lesson as l23 } from "./23-real-robot";
 // 2026-10-29 (user): the course is re-cut. Section 1 is the pad, using it and putting it on a robot (1.1-1.6): "Grasp with
 // your mouse" became the last steps of "Put FlexiTac on a robot" (1.5; its file is in ./_retired) and 1.6 is a placeholder
 // for real robot footage. Section 2 is the reading board (2.1 Meet the reading board, 2.2 One frame). Section 3 is as it
@@ -51,7 +54,7 @@ import { lesson as l33 } from "./33-how-deep-how-hard";
 // lessons still in the course (src/state/store.ts MOVED).
 import { lesson as l36 } from "./36-sim-playground";
 
-export const LESSONS: Lesson[] = [l01, l02, l12, lPut, l21, lA, lBuild, lB, lC, l07, l09, l31, l32, l33, l36];
+export const LESSONS: Lesson[] = [l01, l02, l12, lPut, l21, l23, lA, lBuild, lB, lC, l07, l09, l31, l32, l33, l36];
 
 export const byId = (id: string): Lesson | undefined => LESSONS.find((l) => l.id === id);
 
@@ -81,8 +84,8 @@ export const SECTIONS: Section[] = [
       },
       {
         title: "On a robot",
-        lessons: ["put-on-a-robot"],
-        text: "Tape a pad onto each finger of a robot gripper, cable it to its reading board and drive the gripper with your mouse.",
+        lessons: ["put-on-a-robot", "real-robot"],
+        text: "Tape a pad onto each finger of a robot gripper and drive it with your mouse, then watch real robots with FlexiTac learn tasks that vision alone gets wrong.",
         // (the old "Use it" chapter's loop: a real pad and its live heatmap, 2026-11-16, user: it fits, as the real robot
         // comes here later)
         cover: { loop: "useit" },

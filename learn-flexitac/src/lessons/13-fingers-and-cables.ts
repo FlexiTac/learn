@@ -33,7 +33,7 @@ const ADA_EXT = "https://www.adafruit.com/product/5203; https://www.adafruit.com
 
 export const lesson: Lesson = {
   id: "fingers-and-cables",
-  n: 9,
+  n: 10,
   title: "Gold fingers and flat cables",
   kicker: "Chips and connectors",
   lede: `How the pad's ${LINES} lines reach the reading board: gold fingers on its two tails, a flat cable, and a socket with a latch.`,

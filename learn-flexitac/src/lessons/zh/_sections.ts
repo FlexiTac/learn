@@ -21,7 +21,7 @@ export const SECTIONS_ZH: Record<number, SectionZh> = {
       },
       {
         title: "装到机器人上",
-        text: "在机器人夹爪的每根手指上贴一块传感垫，接到读取板上，再用鼠标操控夹爪。",
+        text: "在机器人夹爪的每根手指上贴一块传感垫，用鼠标操控夹爪；再看装着 FlexiTac 的真实机器人，学会只靠视觉做不好的任务。",
         alt: "一根手指按压真实的 FlexiTac 传感垫，屏幕上的实时热力图跟着它移动。",
       },
     ],

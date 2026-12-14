@@ -23,7 +23,7 @@ const FSR_SHEET = "https://www.interlinkelectronics.com/downloads/datasheets/fsr
 
 export const lesson: Lesson = {
   id: "arduino-fsr",
-  n: 6,
+  n: 7,
   title: "Arduino reads one force sensor",
   kicker: "Arduino basics",
   lede: `Meet the Arduino Nano, the small computer on the reading board. Then wire one force sensor to it and read how hard you press, as a number from 0 to ${STEPS - 1}.`,

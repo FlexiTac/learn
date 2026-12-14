@@ -1,0 +1,15 @@
+{
+ "source": "touch_in_the_wild-dataset/in_the_wild_data/lawn/dataset.zarr.zip",
+ "episode": 3,
+ "sourceFrames": [
+  586,
+  754
+ ],
+ "frames": 168,
+ "hz": 59.94,
+ "size": 224,
+ "cols": 12,
+ "rows": 12,
+ "padCols": 32,
+ "layout": "webp atlas of camera frames; uint8 touch [frames][12][64], left pad columns 0-31, right 32-63"
+}

@@ -51,8 +51,8 @@ export const MOVED: Record<string, string> = {
   "real-sim-real": "why-simulate-touch",
   // 2026-10-29: "Grasp with your mouse" became the last four steps of "Put FlexiTac on a robot" (Lesson 1.5)
   "grasp-with-your-mouse": "put-on-a-robot",
-  // 2026-11-16: the real-robot placeholder (1.6) is out for now; the robot lesson is 1.6 (1.5 since the next change)
-  "real-robot": "put-on-a-robot",
+  // (2026-11-16 to 2026-11-21 "real-robot" was out of the course and led to put-on-a-robot; it is 1.6 again, a lesson
+  // of its own: src/lessons/23-real-robot.ts)
   // 2026-11-16 (user): "Bytes to touch" (1.3) became step 2 of "Put it together" (1.4): test the pad just put together
   "bytes-to-touch": "put-it-together",
 };

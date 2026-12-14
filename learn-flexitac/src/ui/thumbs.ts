@@ -31,8 +31,8 @@ const THUMB: Record<string, string> = {
   "bytes-to-touch": "L05",
   "build-your-own": "L06",
   "put-on-a-robot": "L07",
-  // the real-robot placeholder (out of the course since 2026-11-16): the "what comes next" sketch
-  "real-robot": "media/covers/next",
+  // 2026-11-21: 1.6, a frame of Touch in the Wild's test tube rollout (real footage, one picture for both themes)
+  "real-robot": "media/covers/robot-learning",
   // 2026-11-16: 1.5, its assembly bench put together (step 6, angled view)
   "put-it-together": "L19",
   // 2026-11-09: Section 2's basics. 2.1 is a crop of its own bench render (public/media/bench: the base and the wires),

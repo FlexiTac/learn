@@ -1,0 +1,20 @@
+{
+ "source": "aloha-00581__train.npz",
+ "trajectory": 0,
+ "sourceFrames": [
+  0,
+  245
+ ],
+ "step": 2,
+ "frames": 123,
+ "nPc": 512,
+ "nTac": 1536,
+ "joints": 16,
+ "unit": 0.0005,
+ "origin": [
+  -0.092413,
+  -0.180551,
+  0.010007
+ ],
+ "layout": "uint16 camera points [frames][nPc][3], uint16 touch points [frames][nTac][3], uint8 readings [frames][nTac], pad to 4, float32 joints [frames][16]"
+}
