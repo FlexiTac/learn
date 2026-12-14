@@ -725,3 +725,29 @@
     display: none;
   }
 }
+
+/* asked to go on before everything is in (the steps bar's locked "Next step", ctx.hold): the progress card rings twice
+   in the Hint's amber, and so does the Hint button, to say the work is here. Reduced motion: an amber outline for a
+   moment instead (the class comes off again by a timer, assemble-bench.ts nudge). */
+.ab-track.is-nudged {
+  animation: ab-nudge 0.9s var(--ease) 2;
+}
+.ab-track.is-nudged .ab-show:not(.is-on) {
+  border-color: var(--ab-coach);
+  color: var(--ab-coach-ink);
+}
+@keyframes ab-nudge {
+  0% {
+    box-shadow: var(--ab-card-shadow), 0 0 0 0 color-mix(in srgb, var(--ab-coach) 70%, transparent);
+  }
+  100% {
+    box-shadow: var(--ab-card-shadow), 0 0 0 14px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ab-track.is-nudged {
+    animation: none;
+    outline: 2px solid var(--ab-coach);
+    outline-offset: 2px;
+  }
+}

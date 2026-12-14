@@ -21,8 +21,16 @@
 // card (src/ui/demo.ts).
 // The words (each step's title and text, the button labels) are in the site's language: the bar's relabel() paints them
 // again after a language switch and keeps everything else (the step on show, its pose, a Show me in progress).
+// A gated step (GuidedStep.gate; Lesson 1.4 step 1, 2026-12-13, user: "Next step" went straight to the test, so nobody
+// put the sensor together) holds the learner until the lesson's widget says its own task is done (hold(), from
+// WidgetCtx.hold). While it holds, "Next step" is drawn locked (an outline and a lock, not the lesson colour: the thing
+// to do is on the stage, not this button). It can still be pressed: it then stays where it is, shakes once, and the
+// widget's words on what is still to do take the step text's place, with the widget's own way to get on with it beside
+// them (the bench's Hint); the widget is told, so it can point at the work (StepHold.nudge). The dots of the steps
+// after it do the same. When the widget lifts the hold the button turns back into "Next step" and a ring goes out from
+// it. The words keep their room in the text box from the start, so the bar never changes height.
 import { loc, t } from "../i18n";
-import type { FigAct, Lesson } from "../types";
+import type { FigAct, Lesson, StepHold } from "../types";
 import type { FigureHost } from "../figure/FigureHost";
 import { lessonNo, neighbours } from "../lessons";
 import { load, markDone, migrateSteps, update } from "../state/store";
@@ -34,6 +42,8 @@ const onwardLabel = () => `<span>${t("steps.nextLesson")}</span>${icon("chevron"
 const goLabels = (onward: boolean) => ({
   show: `${icon("play")}<span>${t("steps.show")}</span>`,
   next: `<span>${t("steps.next")}</span>${icon("chevron")}`,
+  // (a gated step whose task is not done yet)
+  held: `${icon("lock")}<span>${t("steps.next")}</span>`,
   done: onward ? onwardLabel() : `${icon("check")}<span>${t("steps.done")}</span>`,
 });
 const onwardAria = (next: Lesson) => t("steps.nextLessonAria", { no: lessonNo(next), title: loc(next).title });
@@ -46,8 +56,9 @@ export function nextLessonButton(lesson: Lesson): HTMLAnchorElement | null {
 }
 
 /** The guided-steps bar; relabel() paints its words again in the site's language, next() moves on to the next step as
- *  its "Next step" button does (a widget's own way on: WidgetCtx.nextStep). */
-export type StepsBar = HTMLElement & { relabel(): void; next(): void };
+ *  its "Next step" button does (a widget's own way on: WidgetCtx.nextStep), hold() is the lesson's widget saying what
+ *  is still to do on a gated step, or null once the learner may go on (WidgetCtx.hold). */
+export type StepsBar = HTMLElement & { relabel(): void; next(): void; hold(why: StepHold | null): void };
 
 /** An old link that leads to one step of a lesson (src/state/store.ts MOVED_STEP: Lesson 1.3's heatmap is now 1.4's
  *  step 2): the lesson opens on that step this once, instead of where it would. Set by the router before it renders the
@@ -95,6 +106,21 @@ export function stepsBar(
   let shown = reachedNow && !hasShow(i);
   // Resuming mid-way: the first Show me replays the earlier steps too.
   let fresh = i > 0;
+  // A gated step holds from the start, before the lesson's widget has loaded and said anything (its words come with
+  // its first hold(); the lesson view lifts the hold if the widget cannot load). No widget, no gate.
+  const gated = Boolean(lesson.widget) && steps.some((s) => s.gate);
+  let hold: StepHold | null = gated ? { text: "" } : null;
+  /** The widget itself has said "not yet" at least once (so a hold lifted later is news, and is shown as such). */
+  let heldByWidget = false;
+  /** The learner asked to go on while held: the words on what is still to do stay up until the hold lifts or the step
+   *  changes. */
+  let asked = false;
+  const heldAt = (k: number) => Boolean(hold && steps[k]?.gate);
+  /** The first step from `from` up to (not including) `to` that still holds the learner, or -1. */
+  const blockAt = (from: number, to: number) => {
+    for (let k = from; k < to; k++) if (heldAt(k)) return k;
+    return -1;
+  };
 
   el.innerHTML = `
     <div class="steps-dots" role="list" aria-label="${t("steps.dotsAria")}">
@@ -105,6 +131,7 @@ export function stepsBar(
       <div class="steps-textbox">
         <p class="steps-text"></p>
         ${words().map((s) => `<p class="steps-text steps-sizer" aria-hidden="true">${s.text}</p>`).join("")}
+        ${gated ? `<p class="steps-hold" role="status" aria-hidden="true"><span class="steps-hold-icon">${icon("lock")}</span><span class="steps-hold-text"></span><button type="button" class="steps-hold-act mono" hidden></button></p>` : ""}
       </div>
     </div>
     <div class="steps-actions">
@@ -115,7 +142,12 @@ export function stepsBar(
   const kicker = el.querySelector<HTMLElement>(".steps-kicker")!;
   const text = el.querySelector<HTMLElement>(".steps-text")!;
   const go = el.querySelector<HTMLButtonElement>("[data-go]")!;
+  const textbox = el.querySelector<HTMLElement>(".steps-textbox")!;
+  const holdEl = el.querySelector<HTMLElement>(".steps-hold");
+  const holdText = el.querySelector<HTMLElement>(".steps-hold-text");
+  const holdAct = el.querySelector<HTMLButtonElement>(".steps-hold-act");
   const { next: nextLesson } = neighbours(lesson);
+  const holdWords = () => hold?.text || t("steps.held");
 
   const reached = () => load().steps[lesson.id] ?? 0;
   const paint = () => {
@@ -125,7 +157,10 @@ export function stepsBar(
     const last = i === steps.length - 1;
     // all three labels share the button's grid cell (only the current one is visible), so the button keeps one width
     // and the step text beside it never rewraps when the label changes
-    const cur = !reachedNow || !shown ? "show" : last ? "done" : "next";
+    const plain = !reachedNow || !shown ? "show" : last ? "done" : "next";
+    // (the step's own task is not done: "Next step" is locked)
+    const heldNow = plain === "next" && heldAt(i);
+    const cur = heldNow ? "held" : plain;
     const labels = goLabels(Boolean(nextLesson));
     go.innerHTML = (Object.keys(labels) as (keyof typeof labels)[])
       .map((k) => `<span class="go-label${k === cur ? "" : " go-sizer"}"${k === cur ? "" : ' aria-hidden="true"'}>${labels[k]}</span>`)
@@ -134,11 +169,36 @@ export function stepsBar(
     go.disabled = cur === "done" && !nextLesson;
     go.classList.toggle("btn-next-lesson", onward);
     if (onward) go.setAttribute("aria-label", onwardAria(nextLesson!));
+    else if (heldNow) go.setAttribute("aria-label", t("steps.heldAria", { why: holdWords() }));
     else go.removeAttribute("aria-label");
+    // locked, but still a button to press: pressing it says why (aria-disabled, not disabled)
+    go.classList.toggle("is-held", heldNow);
+    if (heldNow) {
+      go.setAttribute("aria-disabled", "true");
+      go.title = holdWords();
+    } else {
+      go.removeAttribute("aria-disabled");
+      go.removeAttribute("title");
+    }
+    if (holdEl && holdText && holdAct) {
+      // the words always keep their room (so the bar keeps its height); they show once the learner has asked to go on.
+      // A lifted hold leaves the last words where they are, unseen: the room they keep stays the same
+      const on = heldNow && asked;
+      if (hold) {
+        if (holdText.textContent !== holdWords()) holdText.textContent = holdWords();
+        const act = hold.action;
+        holdAct.hidden = !act;
+        if (act && holdAct.textContent !== act.label) holdAct.textContent = act.label;
+      }
+      textbox.classList.toggle("is-held", on);
+      holdEl.setAttribute("aria-hidden", String(!on));
+      holdAct.tabIndex = on ? 0 : -1;
+    }
     for (const d of el.querySelectorAll<HTMLElement>(".step-dot")) {
       const k = Number(d.dataset.k);
       d.classList.toggle("is-current", k === i);
       d.classList.toggle("is-done", k < reached());
+      d.classList.toggle("is-locked", k > i && blockAt(i, k) >= 0);
       if (k === i) d.setAttribute("aria-current", "step");
       else d.removeAttribute("aria-current");
     }
@@ -162,9 +222,27 @@ export function stepsBar(
     reachedNow = true;
     shown = !hasShow(k);
     fresh = false;
+    asked = false;
     progress(k);
     onStep?.(k, true);
   };
+
+  /** The learner asked to go on from a step that still holds them: stay, say what is still to do, point at it. */
+  const refuse = () => {
+    asked = true;
+    paint();
+    // (the words again for a screen reader, and the shake again from its start, each time)
+    if (holdText) holdText.textContent = holdWords();
+    go.classList.remove("is-refused", "is-freed");
+    void go.offsetWidth;
+    go.classList.add("is-refused");
+    hold?.nudge?.();
+  };
+  go.addEventListener("animationend", (e) => {
+    if (e.animationName === "steps-refused") go.classList.remove("is-refused");
+    if (e.animationName === "steps-freed") go.classList.remove("is-freed");
+  });
+  holdAct?.addEventListener("click", () => hold?.action?.run());
 
   /** Step k's Show me. A longer show (lesson 1's 7 s fingertip demo) is cut short when the step changes: its pending
    *  timed acts are dropped and its last act (the release) is sent at once, so a release is never lost. */
@@ -204,6 +282,7 @@ export function stepsBar(
       if (!shown) showMe(i);
     } else if (!shown) showMe(i);
     else if (i < steps.length - 1) {
+      if (heldAt(i)) return refuse();
       i++;
       reach(i, false);
     } else if (nextLesson) {
@@ -252,10 +331,15 @@ export function stepsBar(
     const d = (e.target as HTMLElement).closest<HTMLElement>(".step-dot");
     if (!d) return;
     const k = Number(d.dataset.k);
+    // a later step behind a step that still holds the learner: as far as that step, and no further
+    const stop = k > i ? blockAt(i, k) : -1;
+    if (stop === i) return refuse();
+    const to = stop >= 0 ? stop : k;
     figure?.acts(lesson.figure?.reset);
-    i = k;
-    reach(k, true);
-    paint();
+    i = to;
+    reach(to, true);
+    if (stop >= 0) refuse();
+    else paint();
   });
   el.querySelector("[data-restart]")!.addEventListener("click", () => {
     figure?.clearHistory();
@@ -264,6 +348,7 @@ export function stepsBar(
     reachedNow = startStep;
     shown = reachedNow && !hasShow(0);
     fresh = false;
+    asked = false;
     paint();
     onRestart?.();
     onStep?.(0, reachedNow);
@@ -274,10 +359,29 @@ export function stepsBar(
   if (reachedNow) queueMicrotask(() => el.isConnected && onStep?.(i, true));
   el.next = () => {
     if (i >= steps.length - 1) return;
+    if (heldAt(i)) return refuse();
     if (!reachedNow) reach(i, fresh);
     i++;
     reach(i, false);
     paint();
+  };
+  el.hold = (why) => {
+    if (!gated) return;
+    const lifted = Boolean(hold) && !why && heldByWidget;
+    if (why) {
+      heldByWidget = true;
+      // (held again while the ring of an earlier release is still going out)
+      go.classList.remove("is-freed");
+    }
+    hold = why;
+    if (!why) asked = false;
+    paint();
+    // lifted while the learner is on the step it held: "Next step" is news (a ring goes out from it)
+    if (lifted && steps[i]?.gate && el.isConnected) {
+      go.classList.remove("is-refused", "is-freed");
+      void go.offsetWidth;
+      go.classList.add("is-freed");
+    }
   };
   el.relabel = () => {
     const w = words();

@@ -3,12 +3,13 @@
 // flash card (the commands to type in place of photos) and the Fix card, which is the Troubleshooter
 // (src/widgets/flash-doctor.ts, loaded when the card is first opened, kept while it shows). Data: BUILD in
 // lessons/12-build-your-own.ts.
-import { fill, strings } from "../i18n";
+import { fill, strings, t } from "../i18n";
 import { paintText } from "../i18n/paint";
 import { BUILD, type BuildStep } from "../lessons/12-build-your-own";
 import { locBuild } from "../lessons/zh/_build";
 import type { WidgetCtx, WidgetInstance } from "../types";
 import { esc, h } from "../ui/dom";
+import { nextLessonButton } from "../ui/steps";
 import "./build-checklist.css";
 
 const KEY = "learn-flexitac:build-checklist:v1";
@@ -93,6 +94,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
 
   const root = h("div", { class: "w-build" });
   root.innerHTML = `
+    <div class="w-build-scroll">
     <div class="w-build-head">
       <span class="w-kicker" data-t="kicker">${S().kicker}</span>
       <span class="w-build-count mono" aria-live="polite"></span>
@@ -100,7 +102,12 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
       <button type="button" class="w-build-reset btn-ghost" title="${S().untickTitle}" data-t-title="untickTitle">${S().reset}</button>
     </div>
     <nav class="w-build-steps" aria-label="${S().steps}" data-t-aria="steps"></nav>
-    <section class="w-build-card" aria-live="polite"></section>`;
+    <section class="w-build-card" aria-live="polite"></section>
+    </div>
+    <div class="w-build-foot">
+      <p class="w-build-where mono"></p>
+      <div class="w-build-nav"></div>
+    </div>`;
   el.append(root);
   // the full-size viewer lives on <body>: the widget is a size container, which would trap position: fixed
   const zoom = h("div", { class: "w-build-zoom", hidden: true, role: "dialog", "aria-modal": "true", "aria-label": S().zoom, "data-t-aria": "zoom" },
@@ -138,17 +145,25 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     doctor?.destroy();
     doctor = null;
   };
-  const navButtons = (i: number) => `
-        <div class="w-build-nav">
-          <button type="button" class="btn-ghost" data-go="-1" ${i === 0 ? "disabled" : ""} data-t="back">${S().back}</button>
-          <button type="button" class="btn-primary" data-go="1" ${i === BUILD.length - 1 ? "disabled" : ""} data-t="next">${S().next}</button>
-        </div>`;
+  // The bar at the bottom of the stage, where every other lesson has its steps bar (2026-12-13, user: "Next lesson" in
+  // the same place in every lesson, so it is found without looking): which card this is on the left, Back and Next step
+  // at the right end; on the last card Next step is the ink "Next lesson" link, as a lesson's last guided step has it.
+  // It stays in view while the card above it scrolls.
+  const foot = root.querySelector<HTMLElement>(".w-build-nav")!;
+  const where = root.querySelector<HTMLElement>(".w-build-where")!;
+  const paintFoot = () => {
+    const i = BUILD.findIndex((x) => x.id === current);
+    where.textContent = t("steps.kicker", { k: i + 1, n: BUILD.length, title: locBuild(BUILD[i]).title.replace(/^\d+ · /, "") });
+    foot.innerHTML = `
+          <button type="button" class="btn-ghost" data-go="-1" ${i === 0 ? "disabled" : ""}>${S().back}</button>
+          ${i === BUILD.length - 1 ? (nextLessonButton(ctx.lesson)?.outerHTML ?? "") : `<button type="button" class="btn-primary" data-go="1">${S().next}</button>`}`;
+  };
   function paintCard() {
     io?.disconnect();
     dropDoctor();
     const s0 = BUILD.find((x) => x.id === current)!;
-    const i = BUILD.indexOf(s0);
     const s = locBuild(s0);
+    paintFoot();
     card.classList.toggle("is-doctor", Boolean(s.doctor));
     if (s.doctor) {
       card.innerHTML = `
@@ -156,8 +171,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
         <h3>${esc(s.title)}</h3>
         <p>${s.text}</p>
       </div>
-      <div class="w-build-doc"><p class="w-build-cap mono" data-t="loading">${S().loading}</p></div>
-      ${navButtons(i)}`;
+      <div class="w-build-doc"><p class="w-build-cap mono" data-t="loading">${S().loading}</p></div>`;
       const slot = card.querySelector<HTMLElement>(".w-build-doc")!;
       const want = doctorWant;
       import("./flash-doctor")
@@ -184,7 +198,6 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
         <h3>${esc(s.title)}</h3>
         <p>${s.text}</p>
         ${checksHtml(s)}
-        ${navButtons(i)}
       </div>`;
       return;
     }
@@ -215,7 +228,6 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
         <h3>${esc(s.title)}</h3>
         <p>${s.text}</p>
         ${checksHtml(s)}
-        ${navButtons(i)}
       </div>`;
     const v = card.querySelector("video");
     if (v && auto) {
@@ -238,7 +250,8 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     const text = card.querySelector(".w-build-body h3 + p");
     if (text) text.innerHTML = s.text;
     // (only the card's own marks: the Troubleshooter inside it has a table of its own)
-    for (const m of card.querySelectorAll(".w-build-nav, .w-build-doc > .w-build-cap")) paintText(m, S());
+    for (const m of card.querySelectorAll(".w-build-doc > .w-build-cap")) paintText(m, S());
+    paintFoot();
     for (const c of s.checks) {
       const box = q(`[data-check="${CSS.escape(keyOf(s, c))}"]`);
       const span = box?.parentElement?.querySelector("span");
@@ -292,6 +305,14 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-step]");
     if (b) go(b.dataset.step!);
   });
+  const scroller = root.querySelector<HTMLElement>(".w-build-scroll")!;
+  foot.addEventListener("click", (e) => {
+    const g = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-go]");
+    if (!g) return;
+    const i = BUILD.findIndex((x) => x.id === current) + Number(g.dataset.go);
+    if (BUILD[i]) go(BUILD[i].id);
+    scroller.scrollTop = 0;
+  });
   card.addEventListener("click", (e) => {
     const t = e.target as HTMLElement;
     const ph = t.closest<HTMLElement>("[data-photo]");
@@ -318,7 +339,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     if (g) {
       const i = BUILD.findIndex((x) => x.id === current) + Number(g.dataset.go);
       if (BUILD[i]) go(BUILD[i].id);
-      root.scrollTop = 0;
+      scroller.scrollTop = 0;
     }
   });
   card.addEventListener("change", (e) => {

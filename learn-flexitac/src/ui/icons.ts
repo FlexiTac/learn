@@ -31,6 +31,8 @@ const P: Record<IconId, string> = {
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   reset: '<path d="M4.5 10.5A8 8 0 1 1 6 17"/><path d="M4 5v5.8h5.8"/>',
   chevron: '<path d="m9 5.5 6.5 6.5L9 18.5"/>',
+  // a step that waits for the learner's own work (src/ui/steps.ts, GuidedStep.gate)
+  lock: '<rect x="5.5" y="10.5" width="13" height="9" rx="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/>',
   photo: '<rect x="3.5" y="5" width="17" height="14" rx="1.6"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 3.5 3 3-2.5 4.5 4"/>',
   // part icons (figures' parts.mjs): connector, PCB, resistor, gauge, film sheet, gold contacts
   plug: '<path d="M8.5 3.5v4M15.5 3.5v4"/><path d="M6 7.5h12v3a6 6 0 0 1-12 0z"/><path d="M12 16.5v4"/>',

@@ -13,14 +13,17 @@
 // dark and its line above the bar says what to do. When a stop is done the camera flies to the next one's part of the
 // mat; a click on a stop goes there and says what it asks for. When everything is in, "Good job!" comes up and the bar
 // leads on to the lesson's step 2, the test (ctx.nextStep: the Heatmap lab over the stage); the lesson counts as done
-// there, as its steps bar counts it.
+// there, as its steps bar counts it. Until everything is in, the bench holds the lesson on this step (ctx.hold; 2026-
+// 12-13, user: "Next step" went straight to the test, so nobody put the sensor together): the steps bar's "Next step"
+// is locked and, pressed, says "Put the sensor together first: 3 of 7 done" with "Show the next move", which opens
+// the Hint here and brings the view to the stop to do now; the progress card rings twice to say where the work is.
 // The Hint button (as in Lesson 2.2) says the next single thing to do, in the bar's line in place of the stop's own words,
 // outlines the part and the place (amber, with a line between them), and its "Do this step" does that one thing; it
 // follows along until the button is pressed again. The note (what a part is, what joined, why not) shows just above the
 // bar's card.
 // The assembly is saved in localStorage (try/catch) and comes back; Start over clears it, and Undo brings back what was
 // there.
-import { strings } from "../i18n";
+import { fill, strings } from "../i18n";
 import { paintText } from "../i18n/paint";
 import type { Theme, WidgetCtx, WidgetInstance } from "../types";
 import { h } from "../ui/dom";
@@ -142,6 +145,9 @@ const S = strings(
     "done.text": "A whole FlexiTac: the pad, two extenders, two cables and the reading board with its Nano. Next, plug it in and test it.",
     "done.look": "Look around",
     "next.test": "Next: test it",
+    // the steps bar, asked to go on before everything is in (ctx.hold)
+    "hold.text": "Put the sensor together first: {k} of {n} done.",
+    "hold.show": "Show the next move",
     // why a drop could not join
     "no.velo-top": "The Velostat goes on the bottom part (the 32 drive lines). The top part closes over it.",
     "no.velo-bare": "Press the bottom FPC onto a lamination sheet first.",
@@ -245,6 +251,8 @@ const S = strings(
     "done.text": "一块完整的 FlexiTac：传感垫、两块转接板、两根排线和插好 Nano 的读取板。下一步，接上电脑测一测。",
     "done.look": "再看看",
     "next.test": "下一步：测一测",
+    "hold.text": "先把传感器拼好：已完成 {k} / {n}。",
+    "hold.show": "告诉我下一步",
     "no.velo-top": "Velostat 要铺在下半部分上（32 条驱动线那块）。上半部分再盖上来。",
     "no.velo-bare": "先把下层 FPC 贴到一张覆膜上。",
     "no.close-novelo": "先把 Velostat 铺到下半部分上。没有它，两层线会直接碰在一起。",
@@ -671,11 +679,53 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
       coachDo.hidden = !coachMove;
     }
     paintMarks();
+    // (the steps bar offers the Hint only while it is closed)
+    syncHold();
   }
   hintBtn.addEventListener("click", () => {
     coachOn = !coachOn;
     paintCoach();
   });
+
+  // ------------------------------------------------------------------------------------------------ the hold
+  // the lesson stays on this step until everything is in (ctx.hold, src/ui/steps.ts): the bar is told how far the
+  // learner is (the numbered stops done, of 7), and how to get on (the Hint)
+  const STOPS = Math.max(...Object.values(STAGE_NO));
+  const stopsDone = () => {
+    let n = 0;
+    for (let k = 1; k <= STOPS; k++) if (STAGE_ORDER.filter((s) => STAGE_NO[s] === k).every((s) => stageDone(a, s))) n++;
+    return n;
+  };
+  /** The progress card rings twice: the work is here. */
+  let nudgeTimer = 0;
+  const nudge = () => {
+    trackEl.classList.remove("is-nudged");
+    void trackEl.offsetWidth;
+    trackEl.classList.add("is-nudged");
+    window.clearTimeout(nudgeTimer);
+    nudgeTimer = window.setTimeout(() => trackEl.classList.remove("is-nudged"), 2000);
+  };
+  const syncHold = () =>
+    ctx.hold?.(
+      allDone(a)
+        ? null
+        : {
+            text: fill(say("hold.text"), { k: stopsDone(), n: STOPS }),
+            // (the Hint is the way to get on; with it already open there is nothing to offer)
+            action: coachOn
+              ? undefined
+              : {
+                  label: say("hold.show"),
+                  run: () => {
+                    coachOn = true;
+                    paintCoach();
+                    fly(viewNow());
+                    nudge();
+                  },
+                },
+            nudge,
+          },
+    );
   coachDo.addEventListener("click", () => {
     const m = next(a);
     if (!m) return;
@@ -693,6 +743,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     undoBtn.disabled = !undo.length;
     scene.power(allDone(a));
     follow();
+    syncHold();
     // (put together: the badge comes up once the Nano is in)
     if (allDone(a) && !wasDone) {
       window.clearTimeout(doneTimer);
@@ -895,7 +946,10 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     theme = t;
     scene.setTheme(t);
   });
-  const offLang = ctx.onLang(() => paintWords());
+  const offLang = ctx.onLang(() => {
+    paintWords();
+    syncHold();
+  });
   paintWords();
   changed();
   // (the dev server's checks reach the scene and the assembly here; the build leaves it out)
@@ -903,7 +957,10 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
 
   return {
     reset() {
-      undo.length = 0;
+      // (the steps bar's "Start the steps again": as the bench's own Start over, Undo brings back what was there. The
+      // test waits for the assembly, so a restart pressed by mistake must not cost the whole of it)
+      slideNext = false;
+      if (JSON.stringify(a) !== JSON.stringify(START_ASSEMBLY())) undo.push(clone(a));
       a = START_ASSEMBLY();
       coachOn = false;
       scene.show(a);
@@ -915,6 +972,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     },
     destroy() {
       window.clearTimeout(noteTimer);
+      window.clearTimeout(nudgeTimer);
       window.clearTimeout(doneTimer);
       window.clearTimeout(followTimer);
       ro.disconnect();

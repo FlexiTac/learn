@@ -38,8 +38,11 @@ export const lesson: Lesson = {
   steps: [
     {
       title: "Put it together",
-      text: "Drag the parts together in the order the bar under the bench shows, from the two FPCs to the Nano. Not sure what comes next? Press <b>Hint</b>.",
+      text: "Drag the parts together in the order the bar under the bench shows, from the two FPCs to the Nano. Not sure what comes next? Press <b>Hint</b>. Step 2 opens once the sensor is put together.",
       start: true,
+      // (2026-12-13, user: "Next step" went straight to the test, so nobody put the sensor together. The bench holds
+      // the lesson here until everything is in: WidgetCtx.hold, src/ui/steps.ts)
+      gate: true,
     },
     {
       title: "Test it",

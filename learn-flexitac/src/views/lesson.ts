@@ -280,13 +280,15 @@ export function renderLesson(outlet: HTMLElement, lesson: Lesson): () => void {
         if (!view.isConnected) return;
         slot.innerHTML = "";
         if (lesson.widgetCard && !lesson.figure) card = stageCard(slot, lesson.widget!);
-        widget = mount(card ? card.body : slot, { lesson, figure, theme, onTheme: ctx.onTheme, reducedMotion, lang, onLang: ctx.onLang, nextStep: (lesson.steps?.length ?? 0) > 1 ? () => bar?.next() : undefined });
+        widget = mount(card ? card.body : slot, { lesson, figure, theme, onTheme: ctx.onTheme, reducedMotion, lang, onLang: ctx.onLang, nextStep: (lesson.steps?.length ?? 0) > 1 ? () => bar?.next() : undefined, hold: lesson.steps?.length ? (why) => bar?.hold(why) : undefined });
         if (viewing) widget.view?.(lesson.steps?.[stepNow]?.widgetView);
         card?.attach(widget);
       })
       .catch((err: Error) => {
         slot.innerHTML = `<p class="figure-status mono">${t("widget.failed", { msg: esc(err.message) })}</p>`;
         console.error(err);
+        // (a gated step waits for its widget's word: without the widget nothing would ever lift it)
+        bar?.hold(null);
       });
   }
 
@@ -510,7 +512,9 @@ export function renderLesson(outlet: HTMLElement, lesson: Lesson): () => void {
     <div class="prose">${L.overview}</div>`;
     if (L.quiz?.length) pane("overview").append(quiz(lesson, onComplete));
     // (no steps bar to lead on from: the overview ends with the way to the next lesson)
-    const onward = lesson.steps?.length ? null : nextLessonButton(lesson);
+    // (Lesson 1.3's build checklist has the button itself, in its own bar at the bottom of the stage, where the steps
+    // bar has it: one place in every lesson, 2026-12-13)
+    const onward = lesson.steps?.length || lesson.widget === "build-checklist" ? null : nextLessonButton(lesson);
     if (onward) {
       const row = h("p", { class: "next-lesson-row" });
       row.append(onward);

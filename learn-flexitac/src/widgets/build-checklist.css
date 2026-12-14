@@ -3,10 +3,46 @@
   height: 100%;
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
+}
+/* the cards scroll; the bar under them (Back, Next step / Next lesson) stays at the bottom of the stage */
+.w-build-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   padding: 14px 16px;
   overflow: auto;
-  container-type: inline-size;
+}
+/* as the steps bar of the other lessons (lesson.css .steps): same edge, padding and button place */
+.w-build-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--card);
+}
+.w-build-where {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.w-build-where:lang(zh) {
+  letter-spacing: 0.02em;
+}
+/* (a narrow desktop stage: the steps bar's padding there, lesson.css, so the buttons are on the same spot) */
+@container stage (max-width: 780px) {
+  .w-build-foot {
+    padding: 10px 14px;
+  }
 }
 .w-build-head {
   display: flex;
@@ -214,10 +250,9 @@
   text-decoration-color: var(--faint);
 }
 .w-build-nav {
+  flex: none;
   display: flex;
   gap: 8px;
-  margin-top: auto;
-  padding-top: 6px;
 }
 .w-build-nav button:disabled {
   opacity: 0.45;
@@ -260,10 +295,6 @@
   height: auto;
   padding: 0;
   overflow: visible;
-}
-.w-build-card.is-doctor > .w-build-nav {
-  margin-top: 0;
-  padding-top: 0;
 }
 .w-build-zoom {
   position: fixed;

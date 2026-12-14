@@ -95,6 +95,8 @@ export const UI_ZH: Partial<Record<keyof typeof UI_EN, string>> = {
   "steps.done": "完成",
   "steps.nextLesson": "下一课",
   "steps.nextLessonAria": "下一课：{no} {title}",
+  "steps.held": "先完成这一步。",
+  "steps.heldAria": "下一步，尚未解锁。{why}",
 
   // ------------------------------------------------------------------ quiz
   "quiz.title": "自我检测",

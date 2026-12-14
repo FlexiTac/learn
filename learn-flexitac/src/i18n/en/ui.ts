@@ -94,6 +94,9 @@ export const UI_EN = {
   "steps.done": "Done",
   "steps.nextLesson": "Next lesson",
   "steps.nextLessonAria": "Next lesson: {no} {title}",
+  // a gated step (GuidedStep.gate): the words until the lesson's widget says its own, and the locked button's name
+  "steps.held": "Finish this step first.",
+  "steps.heldAria": "Next step, locked. {why}",
 
   // ------------------------------------------------------------------ quiz (src/ui/quiz.ts)
   "quiz.title": "Check yourself",

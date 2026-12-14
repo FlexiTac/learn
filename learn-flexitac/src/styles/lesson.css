@@ -300,23 +300,174 @@
 .go-sizer {
   visibility: hidden;
 }
+/* A gated step (GuidedStep.gate, src/ui/steps.ts; Lesson 1.4 step 1): until the lesson's widget says its task is done,
+   "Next step" is an outline with a lock, not the lesson colour, so the eye goes to the work on the stage. Pressed, it
+   stays where it is and shakes once, and the words on what is still to do show in the text box's own cell, over the
+   step text (which steps aside): amber, as the benches' Hint, with the widget's way to get on beside them. They are
+   laid out from the start (hidden), so the box and the bar never change height. When the hold lifts, a ring in the
+   lesson colour goes out from the button twice. */
+.steps {
+  --hold: #a35f00;
+  --hold-line: rgba(217, 138, 6, 0.45);
+  --hold-soft: rgba(217, 138, 6, 0.12);
+  --hold-on: #fff;
+}
+:root[data-theme="dark"] .steps {
+  --hold: #f2b445;
+  --hold-line: rgba(242, 180, 69, 0.45);
+  --hold-soft: rgba(242, 180, 69, 0.13);
+  --hold-on: #141415;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .steps {
+    --hold: #f2b445;
+    --hold-line: rgba(242, 180, 69, 0.45);
+    --hold-soft: rgba(242, 180, 69, 0.13);
+    --hold-on: #141415;
+  }
+}
+.lesson-view .steps .btn-primary.is-held:not(:disabled) {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--muted);
+}
+.lesson-view .steps .btn-primary.is-held:not(:disabled):hover {
+  background: transparent;
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.steps [data-go].is-refused {
+  animation: steps-refused 0.4s ease-in-out;
+}
+@keyframes steps-refused {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+.steps [data-go].is-freed {
+  animation: steps-freed 1.4s var(--ease) 0.15s 2;
+}
+@keyframes steps-freed {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 11px transparent;
+  }
+}
+.step-dot.is-locked {
+  opacity: 0.5;
+}
+.steps-textbox > .steps-hold {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  margin-top: 3px;
+  padding: 5px 10px;
+  border: 1px solid var(--hold-line);
+  border-radius: 8px;
+  background: var(--hold-soft);
+  color: var(--ink);
+  font-size: 13.5px;
+  line-height: 1.4;
+  visibility: hidden;
+}
+.steps-textbox.is-held > .steps-hold {
+  visibility: visible;
+  animation: steps-hold-in 0.28s var(--ease);
+}
+.steps-textbox.is-held > .steps-text:not(.steps-sizer) {
+  visibility: hidden;
+}
+@keyframes steps-hold-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.steps-hold-icon {
+  display: inline-grid;
+  color: var(--hold);
+}
+.steps-hold-icon .icon {
+  width: 16px;
+  height: 16px;
+}
+.steps-hold-text {
+  min-width: 0;
+}
+.steps-hold-act {
+  flex: none;
+  padding: 4px 10px;
+  border: 1px solid var(--hold-line);
+  border-radius: 999px;
+  background: var(--face);
+  color: var(--hold);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.steps-hold-act:hover {
+  border-color: var(--hold);
+  background: var(--hold);
+  color: var(--hold-on);
+}
+.steps-hold-act:focus-visible {
+  outline: 2px solid var(--hold);
+  outline-offset: 2px;
+}
+.steps-hold-act:lang(zh) {
+  font-family: var(--sans);
+  letter-spacing: 0.02em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps [data-go].is-refused,
+  .steps [data-go].is-freed,
+  .steps-textbox.is-held > .steps-hold {
+    animation: none;
+  }
+}
+/* (at the bottom of the bar, not its middle: bars differ in height with their step texts, and "Next lesson" has to
+   be on the same spot in every lesson, 13 px above the stage's bottom edge; 2026-12-13, user) */
 .steps-actions {
   display: flex;
   gap: 8px;
+  align-self: end;
 }
 .steps-actions .btn-ghost {
   width: 36px;
   padding: 0;
 }
-/* a narrow desktop stage (1024-1280 px windows: a 545-750 px stage): the step text gets the full width under the dots
-   and buttons instead of a ~200 px column between them, which made the bar 130-210 px tall and took that height from
-   the figure (the same layout phones use, below) */
+/* a narrow desktop stage (1024-1280 px windows: a 545-750 px stage): the step text gets the full width instead of a
+   ~200 px column between the dots and the buttons, which made the bar 130-210 px tall and took that height from the
+   figure. The text is on top and the dots and buttons under it (2026-12-13; they were above it): bars differ in height
+   with their texts, and "Next lesson" has to be on the same spot in every lesson here too, the bar's bottom right. (The
+   phones' layout, below, still has them on top: for the phone pass.) */
 @container stage (max-width: 780px) {
   .steps {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "dots actions"
-      "body body";
+      "body body"
+      "dots actions";
     gap: 8px 12px;
     padding: 10px 14px;
   }

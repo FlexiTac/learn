@@ -328,6 +328,22 @@ export interface GuidedStep {
    *  "outputs" | "mux" | null} (no lesson uses it since lesson 3 became "Meet the reading board"). A step with a `stage`
    *  passes it to that picture's view() instead (pcb-design {view: "schematic" | "layout" | "order"}). */
   widgetView?: Record<string, unknown>;
+  /** The learner goes on from this step only once the lesson's widget says its own task is done (WidgetCtx.hold; Lesson
+   *  1.4 step 1: the sensor is put together before the test). Until then "Next step" is drawn locked; pressed, it does
+   *  not move on but says in the bar what is still to do, and so do the dots of the steps after it (src/ui/steps.ts).
+   *  Only in a lesson with a widget: the widget is what lifts it. */
+  gate?: boolean;
+}
+
+/** What still has to be done before the learner may leave a gated step (GuidedStep.gate), as the lesson's widget tells
+ *  the steps bar (WidgetCtx.hold). */
+export interface StepHold {
+  /** One short sentence in the site's language, plain text: "Put the sensor together first: 3 of 7 done." */
+  text: string;
+  /** A way to get on with it, offered beside the words (the bench's Hint): a short label and what it does. */
+  action?: { label: string; run(): void };
+  /** Called when the learner pressed "Next step" (or a later step's dot) while held: point at what to do. */
+  nudge?(): void;
 }
 
 export interface QuizQuestion {
@@ -466,6 +482,11 @@ export interface WidgetCtx {
   /** Go on to the lesson's next guided step, as its "Next step" button does (Lesson 1.4: from the finished bench to
    *  step 2, the test). Given only to the lesson's own widget in a lesson with more than one step. */
   nextStep?(): void;
+  /** Hold the learner on a gated step (GuidedStep.gate) until the widget's task is done: call it with what is still to
+   *  do whenever that changes (and after a language switch, with the new words), and with null once the learner may go
+   *  on. A gated step is held from the moment the lesson opens, so call it when the widget mounts, done or not. Given
+   *  only to the lesson's own widget in a lesson with steps. */
+  hold?(why: StepHold | null): void;
 }
 
 // Kept here so lesson files only import from "../types".
@@ -520,4 +541,5 @@ export type IconId =
   | "chart"
   | "robot"
   | "soon"
+  | "lock"
   | "globe";
