@@ -92,7 +92,7 @@ const click = async (x, y) => {
   await sleep(40);
   await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", buttons: 0, clickCount: 1 });
 };
-const kicker = () => evaluate(`document.querySelector('.steps-kicker')?.textContent.trim()`);
+const kicker = () => evaluate(`(() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })()`);
 const focusMsg = () => evaluate(`window.__focus ? JSON.parse(JSON.stringify(window.__focus)) : null`);
 const st = () => evaluate(`window.__st ? JSON.parse(JSON.stringify(window.__st)) : null`);
 const noHScroll = () => evaluate(`document.scrollingElement.scrollWidth <= innerWidth + 1`);
@@ -323,7 +323,7 @@ if (!PHONE) {
   await sleep(150);
   const g = await elBox("[data-go]");
   await click(...centre(g));
-  const went = await until(`/Step 2 of 5/.test(document.querySelector('.steps-kicker')?.textContent || '')`, 4000);
+  const went = await until(`/Step 2 of 5/.test((() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })() || '')`, 4000);
   const apart = await until(`window.__st && Object.values(window.__st.shares).every(v => v > 0.95)`, 6000);
   await sleep(900);
   const f = await focusMsg();

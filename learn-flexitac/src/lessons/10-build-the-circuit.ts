@@ -36,33 +36,33 @@ export const lesson: Lesson = {
   ],
   widget: "build-bench",
   overview: `
-<p>In lesson 2.1 the circuit came ready-made. Here you build it yourself, from an empty breadboard to a sensor that
+<p data-step="1">In lesson 2.1 the circuit came ready-made. Here you build it yourself, from an empty breadboard to a sensor that
 answers your press. You place the parts, lay the jumper wires, put the sketch together and upload it.</p>
-<p>A breadboard looks like rows of separate holes, but metal clips inside join them in groups. On this board each
+<p data-step="1">A breadboard looks like rows of separate holes, but metal clips inside join them in groups. On this board each
 numbered column has two groups of five holes, rows a to e and rows f to j. Each group is a
 <dfn>strip</dfn>.
 A leg or a wire in one hole of a strip touches everything else in that strip, and nothing more.</p>
-<p>Along the top and bottom edges run the
+<p data-step="1">Along the top and bottom edges run the
 <dfn>power rails</dfn>,
 marked + and −. Each rail is one long strip, so a wire can bring 5V or GND to anywhere along the board.</p>
-<p>The groove down the middle has no clips across it, so the two halves stay apart. The Nano's two rows of pins are too
-far apart to fit in one strip, so it sits across the groove, one row on each side. Every pin then has a strip of its
+<p data-step="1">The groove down the middle has no clips across it, so the two halves stay apart. Placed across the groove, with one line of
+pins on each side, the Nano gets what it needs: every pin then has a strip of its
 own.</p>
-<p>The circuit is lesson 2.1's. 5V goes into one leg of the force sensor (FSR). Its other leg goes to A0 and to the
+<p data-step="3">The circuit is lesson 2.1's. 5V goes into one leg of the force sensor (FSR). Its other leg goes to A0 and to the
 10 kΩ pull-down resistor, and the resistor's other leg goes to GND. On a breadboard, "goes to" means "is in the same
 strip as", directly or through a jumper wire.</p>
-<p>The bench checks your build the way electricity would, not against one right answer. It works out which holes are
+<p data-step="3">The bench checks your build the way electricity would, not against one right answer. It works out which holes are
 joined, then the voltage on every pin, then what <code>analogRead()</code> returns. Any build that joins the right things
 works, wherever the parts sit and whatever colour the wires are.</p>
-<p>When something is wrong, the symptom tells you where to look. A board that shuts off as soon as USB goes in has a
+<p data-step="6">When something is wrong, the symptom tells you where to look. A board that shuts off as soon as USB goes in has a
 <dfn>short circuit</dfn>:
-5V joined straight to GND. A reading stuck at 1023 means A0 is joined straight to 5V. Readings that wander at random mean
+5V joined straight to GND. On a real board, unplug at once: a short can damage the board or your computer's USB port. A reading stuck at 1023 means A0 is joined straight to 5V. Readings that wander at random mean
 A0 is
 <dfn>floating</dfn>:
 nothing holds its voltage.</p>
-<p>An empty Serial Monitor points at the code or the USB cable. Gibberish means the sketch and the monitor use different
+<p data-step="4">An empty Serial Monitor points at the code or the USB cable. Gibberish means the sketch and the monitor use different
 <dfn>baud</dfn> rates, the speed of the link. The bench gives each failure its reason and a hint.</p>
-<p>One problem from lesson 2.1 is still there. This one sensor took one of the Nano's 8 analog pins, and a FlexiTac pad
+<p data-step="5">One problem from lesson 2.1 is still there. This one sensor took one of the Nano's 8 analog pins, and a FlexiTac pad
 has ${TAXELS} crossings. Lesson 2.3 shows the two chips that let one pin read them all.</p>`,
   wiring: {
     intro: "Check your work against this build, lesson 2.1's circuit on the bench's board. Yours may sit somewhere else and still be right. What matters is which strips are joined.",
@@ -122,31 +122,57 @@ void loop() {
   steps: [
     {
       title: "Place the Nano",
-      // keep every text to 3 lines in a 475-530 px column (1366-1440 px windows)
-      text: "Drag the Nano from the tray on the right onto the breadboard. It snaps across the middle groove, one row of pins on each side. Click any part to see what it is, and drag empty space to turn the view.",
+      try: `Drop the Nano across the middle groove. Click any part to see what it is.`,
+      note: `A <dfn>strip</dfn> is five holes joined by metal inside the board. Placed across the groove, each of the Nano's pins lands in a strip of its own. Anywhere else, two pins would share a strip and be joined.`,
+      keep: `On a breadboard, where a part sits decides what it is joined to.`,
       start: true,
       widgetView: { view: "nano" },
     },
     {
       title: "Add the sensor and the resistor",
-      text: "Drag the force sensor (FSR) and the 10 kΩ resistor onto the board. Each leg needs its own strip, or the part is bypassed. To turn a part, pick it and press R.",
+      try: `Place the force sensor and the 10 kΩ resistor. Press R to turn a part.`,
+      note: `Each leg needs a strip of its own. If both legs of the sensor land in one strip, the strip joins them, and current flows around the sensor instead of through it.`,
+      keep: `Two legs in one strip means the part is bypassed.`,
       widgetView: { view: "parts" },
     },
     {
       title: "Wire it",
-      text: "Drag from a hole to a hole to lay a jumper wire: 5V to one FSR leg, A0 to the other leg and the resistor, the resistor to GND. The diagram in the panel lights each link you make.",
+      try: `Drag from hole to hole to lay each jumper wire.`,
+      note: `The circuit is lesson 2.1's: 5V to one sensor leg, A0 to the other leg and to the resistor, the resistor to GND. On a breadboard, two holes are joined when they share a strip or a wire.`,
+      keep: `The bench checks what is joined, not where parts sit or what colour the wires are.`,
       widgetView: { view: "wires" },
+      // (2026-12-14, audit V-s2a-01: the lesson could be walked to its end on an empty breadboard. The bench holds the
+      // lesson here until the circuit is built: WidgetCtx.hold, src/widgets/build-bench.ts syncHold)
+      gate: true,
     },
     {
       title: "Write the sketch",
-      text: "Drag the code tiles into setup() and loop(). Some are decoys. You can type in the boxes: pin, baud rate and pause. Verify checks that it compiles.",
+      try: `Drag the code tiles into setup() and loop(), then press Verify.`,
+      note: `setup() runs once when the Nano starts; loop() runs again and again. Some tiles are decoys. The <dfn>baud</dfn> rate is the speed of the USB link, and the Serial Monitor must use the same one. Verify checks that the sketch can become instructions for the chip.`,
+      keep: `The wiring and the code must agree on the pin and on the speed.`,
       widgetView: { view: "sketch" },
     },
     {
       title: "Upload and press",
-      text: `Plug in USB, upload, then press the sensor. One sensor took one of the Nano's 8 analog pins, and a pad has ${TAXELS} crossings. Lesson 2.3 shows how one pin reads them all.`,
+      try: `Plug in USB, upload, then press the sensor.`,
+      note: `The number from A0 now follows your press: lesson 2.1's reading, from a circuit you built and a sketch you wrote. The bench checked what is joined, as a real board would: it works only when the wiring and the code agree.`,
+      keep: `One sensor took one of 8 analog pins; a pad has ${TAXELS} crossings.`,
       widgetView: { view: "run" },
     },
+    {
+      // (2026-12-14, audit V-s2a-06: the lesson's Check asks which fault gives a symptom; here the learner makes one)
+      title: "Break it on purpose",
+      try: `Pull the resistor out and upload again: what do the numbers do? Then put it back.`,
+      note: `Without the resistor nothing ties A0 to ground, so the numbers drift on their own: A0 is <dfn>floating</dfn>. A reading stuck at 1023 means A0 is joined straight to 5V. Each fault has its own symptom, and the symptom is how you find it.`,
+      keep: `Read the symptom first: it names the fault.`,
+      widgetView: { view: "run" },
+    },
+  ],
+  goal: `Build lesson 2.1's circuit on an empty breadboard, and learn what a wrong build tells you.`,
+  check: [
+    { q: 0, step: 1, whyNot: `1023 means A0 sits at a full 5 V whatever you do. Ask what could join A0 straight to 5V, and look at where the sensor's legs are.` },
+    { q: 1, step: 5, whyNot: `Untouched, the sensor lets almost no current through. Something else has to hold A0 near 0 V, and one part in the wiring does that job.` },
+    { q: 2, step: 3, whyNot: `Odd signs mean both ends read the bits at different speeds. Look at the number you typed in step 4.` },
   ],
   quiz: [
     {

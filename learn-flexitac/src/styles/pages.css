@@ -725,9 +725,16 @@
   font-size: 13px;
   color: var(--muted);
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  /* (four lines: a lesson's goal, about 20 words, is read whole; three cut five of the sixteen short at 1440 px) */
+  -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+/* (the "coming soon" card says what the chapter will hold, whole: it was cut off in mid-sentence) */
+.lesson-card.is-soon .lesson-card-lede {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
 }
 
 /* glossary */

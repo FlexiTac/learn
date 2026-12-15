@@ -124,7 +124,7 @@
 }
 .ss-val {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   fill: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -140,7 +140,7 @@
 }
 .ss-lab {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   fill: var(--muted);
 }
 .ss-lab-row {
@@ -162,7 +162,7 @@
   stroke-width: 1.1;
 }
 .ss[data-form="medium"] .ss-val {
-  font-size: 9.5px;
+  font-size: 10px;
 }
 
 /* ---- the readout: the formula, its numbers, the bar and the total */
@@ -184,7 +184,7 @@
 }
 .ss-who {
   margin-right: 4px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -200,11 +200,11 @@
 }
 .ss-clip {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .ss-key-units {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--faint);
 }
 .ss:not([data-form="large"]) .ss-key-units {
@@ -246,7 +246,7 @@
   background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, transparent 2px 4px);
 }
 .ss-parts {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -278,14 +278,14 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text);
 }
 .ss-map figcaption b {
   color: var(--ink);
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .ss-unit {
   margin-left: auto;
@@ -298,7 +298,7 @@
 }
 .ss-keys {
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--faint);
 }
 .ss[data-form="mini"] .ss-keys,
@@ -307,7 +307,7 @@
   display: none;
 }
 .ss[data-form="medium"] .ss-parts {
-  font-size: 10.5px;
+  font-size: 11px;
 }
 /* reduced motion: no tour to play; the two chips show still moments (a held press, the quick tap at its fastest) */
 .ss.is-reduced .ss-play,

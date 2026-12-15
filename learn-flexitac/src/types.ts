@@ -297,8 +297,10 @@ export type StageId = "robot-grasp" | "pcb-design" | "heatmap-lab";
 export interface GuidedStep {
   /** Short title, e.g. "Take it apart". */
   title: string;
-  /** What to look at (HTML). */
-  text: string;
+  /** The step's words as one paragraph (HTML), from before the companion (until 2026-12-14 the text in the steps bar).
+   *  The sixteen lessons of the course no longer carry it: a step's words are `try`, `note` and `keep`. It is read only
+   *  where a step has no `note` (the lessons set aside, which were never rewritten). */
+  text?: string;
   /** The step's pose: acts sent to the lesson figure when the learner reaches the step ("Next step", its dot, or "Show
    *  me" on a step not reached yet). Jumping to step k replays the acts of steps 1..k. */
   act?: FigAct | FigAct[];
@@ -333,6 +335,47 @@ export interface GuidedStep {
    *  not move on but says in the bar what is still to do, and so do the dots of the steps after it (src/ui/steps.ts).
    *  Only in a lesson with a widget: the widget is what lifts it. */
   gate?: boolean;
+  /** The companion's first line for this step (src/ui/companion.ts): what to do on the stage, naming the control, in
+   *  at most 16 words (HTML). A step that can only be watched asks for a prediction instead ("Guess first, then
+   *  watch: ..."). Without it the step has no action line. */
+  try?: string;
+  /** The companion's explanation of the step (HTML, at most 40 words): what happens and why. Define a term at its
+   *  first use with <dfn>. Without it the step's `text` is shown in its place. */
+  note?: string;
+  /** The one sentence to keep from this step (plain words, at most 16). */
+  keep?: string;
+  /** Lines on the stage that this step's note already says, hidden while the step is on show, so one sentence is on
+   *  the screen once: "demo-extra" (the closing sentence of a demo card or of a Section 3 card), "rl-cap" (the caption
+   *  under Lesson 1.6's footage), "pcb-hint" (the hint line of Lesson 2.5's drawings). */
+  hide?: StageLine[];
+}
+
+/** A line on the stage a step may hide (GuidedStep.hide; the rules are in src/styles/companion.css). */
+export type StageLine = "demo-extra" | "rl-cap" | "pcb-hint";
+
+/** One question of the lesson's Check (Lesson.check): which of `quiz` it is, the step that teaches it, and what a
+ *  learner who got it wrong is told. */
+export interface CheckItem {
+  /** 0-based index into the lesson's `quiz`. */
+  q: number;
+  /** 0-based index of the guided step (or of the walk's stop) that teaches it: a wrong answer offers the way back. */
+  step: number;
+  /** One or two sentences (HTML, at most 30 words) for a wrong answer: the mechanism to think about, never the answer. */
+  whyNot: string;
+}
+
+/** One stop of a lesson whose widget has steps of its own instead of guided steps (Lesson.walk; Lesson 1.3's build
+ *  checklist): the companion's row and words for it. */
+export interface WalkStop {
+  title: string;
+  /** The number the stage itself gives this stop (1.3's assembly steps "1" to "4", as on its station chips and in the
+   *  hardware guide). A stop without one (Parts, Flash, Test, Fix) shows a dot in the companion and goes by its title,
+   *  so the page never carries two numberings. */
+  no?: string;
+  /** HTML, at most 40 words. */
+  note: string;
+  keep?: string;
+  try?: string;
 }
 
 /** What still has to be done before the learner may leave a gated step (GuidedStep.gate), as the lesson's widget tells
@@ -424,6 +467,17 @@ export interface Lesson {
    *  0-based index each had in the list at the time (src/state/store.ts migrateQuiz drops that saved answer once per
    *  learner, so the answers after it still meet their own questions). A new question goes at the END of the list. */
   quizDropped?: number[];
+  /** One sentence under the lesson's title, above the stage: what the learner will be able to say or do after the
+   *  lesson (plain text, at most 20 words). Without it the lede is shown there. */
+  goal?: string;
+  /** The Check: two or three of `quiz`, asked one at a time at the end of the guided path (src/ui/companion.ts). Passing
+   *  them marks the lesson done. Each names the step that teaches it. Without it the first three questions are asked.
+   *  The questions it leaves out are listed as "More questions" at the end of the whole lesson. */
+  check?: CheckItem[];
+  /** A lesson without guided steps whose widget has stops of its own (Lesson 1.3: the build checklist's eight cards):
+   *  the companion's rows for them, in the widget's order. The widget says which stop is on show (WidgetCtx.walkAt)
+   *  and opens the one the learner picks in the companion (WidgetInstance.walkTo). */
+  walk?: WalkStop[];
 }
 
 /** One change to a lesson's guided steps (Lesson.stepsAdded). */
@@ -463,6 +517,8 @@ export interface WidgetInstance {
   reset?(): void;
   /** Show the form a guided step asks for (GuidedStep.widgetView; undefined = the widget's default form). */
   view?(v?: Record<string, unknown>): void;
+  /** Open the widget's own stop k (0-based, Lesson.walk): the learner picked its row in the companion. */
+  walkTo?(k: number): void;
 }
 
 export type WidgetMount = (el: HTMLElement, ctx: WidgetCtx) => WidgetInstance;
@@ -487,6 +543,11 @@ export interface WidgetCtx {
    *  on. A gated step is held from the moment the lesson opens, so call it when the widget mounts, done or not. Given
    *  only to the lesson's own widget in a lesson with steps. */
   hold?(why: StepHold | null): void;
+  /** A widget with stops of its own (Lesson.walk) says which one is on show (0-based), when it mounts and every time
+   *  it changes: the companion opens the same row. Given only to the lesson's own widget in a lesson with a walk. */
+  walkAt?(k: number): void;
+  /** Open the lesson's Check in the companion (the build checklist's last stop offers it). */
+  check?(): void;
 }
 
 // Kept here so lesson files only import from "../types".

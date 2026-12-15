@@ -80,12 +80,12 @@ const clickSel = async (sel) => {
   if (!r || !r.w) throw new Error(`nothing to click: ${sel}`);
   await b.click(...centre(r));
 };
-const kicker = () => evaluate(`document.querySelector('.steps-kicker')?.textContent.trim()`);
+const kicker = () => evaluate(`(() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })()`);
 const goLabel = () => evaluate(`document.querySelector('.steps [data-go] .go-label:not(.go-sizer)')?.textContent.trim()`);
 const cam = () => fr(`JSON.stringify(window.__padExplore.camera())`);
 const lines = () =>
   evaluate(`(() => { const lh = (t) => parseFloat(getComputedStyle(t).lineHeight); const n = (t) => Math.round(t.getBoundingClientRect().height / lh(t));
-    const cur = document.querySelector('.steps-text:not(.steps-sizer)'); return { now: n(cur), all: [...document.querySelectorAll('.steps-sizer')].map(n), w: Math.round(cur.getBoundingClientRect().width) }; })()`);
+    const cur = document.querySelector('.cp-row.is-open .cp-note'); return { now: n(cur), all: [...document.querySelectorAll('.cp-row.is-open .cp-note')].map(n), w: Math.round(cur.getBoundingClientRect().width) }; })()`);
 /** The robot layer: shown (on, not hidden), its box against the stage body's, the video and the maps' frame. */
 const robot = () =>
   evaluate(`(() => { const o = document.querySelector('.stage-over'); const sb = document.querySelector('.stage-body'); const fs = document.querySelector('.figure-slot');

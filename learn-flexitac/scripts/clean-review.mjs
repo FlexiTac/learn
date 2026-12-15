@@ -14,7 +14,7 @@ import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromePort } from "../../anatomy/scripts/chrome-port.mjs";
+import { chromePort } from "./chrome-port.mjs";
 
 const [base, outDir, lessonId, w = "1440", h = "900", scheme = "light"] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });

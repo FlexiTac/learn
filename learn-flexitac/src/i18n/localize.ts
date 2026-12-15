@@ -36,8 +36,15 @@ export interface LessonZh {
   /** By place in the English `specs` list. `value` only where the English value has words in it (most rows are
    *  numbers and units and need none). */
   specs?: ZhList<{ label?: string; value?: string; note?: string }>;
-  /** By place: the step's title and text (HTML). Keep each text to 3 lines at 1366-1440 px windows. */
-  steps?: ZhList<{ title?: string; text?: string }>;
+  /** By place: the step's title and text (HTML), and its words in the companion (GuidedStep.try / note / keep: at most
+   *  30, 90 and 30 Chinese characters). */
+  steps?: ZhList<{ title?: string; text?: string; try?: string; note?: string; keep?: string }>;
+  /** Plain text, at most 40 characters (Lesson.goal). */
+  goal?: string;
+  /** By place in the English `check` list: what a wrong answer is told. */
+  check?: ZhList<{ whyNot?: string }>;
+  /** By place in the English `walk` list (Lesson 1.3). */
+  walk?: ZhList<{ title?: string; note?: string; keep?: string; try?: string }>;
   /** By place; `choices` by place too (the answer index is the English one: keep the order). */
   quiz?: ZhList<{ q?: string; choices?: ZhList<string>; why?: string }>;
   wiring?: { intro?: string; foot?: string; rows?: ZhList<{ from?: string; to?: string; note?: string }> };
@@ -114,7 +121,25 @@ function merge(en: Lesson, z: LessonZh | undefined): Lesson {
     overview: str(z?.overview, en.overview),
     specs: en.specs.map((s, i) => locSpec(s, z?.specs?.[i])),
   };
-  if (en.steps) out.steps = over(en.steps, z?.steps, (s, y) => ({ ...s, title: str(y.title, s.title), text: str(y.text, s.text) }));
+  // The companion's words (goal; a step's try / note / keep; a check's whyNot) are Chinese or absent, never the English
+  // ones: the companion then falls back to Chinese it does have (the lede for the goal, the step's own text for the
+  // note, the plain "not quite" for a wrong answer), so a lesson whose Chinese is half written never mixes languages.
+  const zhOnly = (zv: unknown): string | undefined => (typeof zv === "string" && zv.trim() ? zv : undefined);
+  out.goal = zhOnly(z?.goal);
+  if (en.steps) {
+    const zs = z?.steps ?? [];
+    out.steps = en.steps.map((s, i) => {
+      const y = zs[i] ?? {};
+      return { ...s, title: str(y.title, s.title), text: s.text === undefined ? undefined : str(y.text, s.text), try: zhOnly(y.try), note: zhOnly(y.note), keep: zhOnly(y.keep) };
+    });
+  }
+  if (en.check) out.check = en.check.map((c, i) => ({ ...c, whyNot: zhOnly(z?.check?.[i]?.whyNot) ?? "" }));
+  if (en.walk)
+    out.walk = en.walk.map((w, i) => {
+      const y = z?.walk?.[i] ?? {};
+      // (a stop's note has no older Chinese text to fall back on: the English one stays until it is written)
+      return { ...w, title: str(y.title, w.title), note: str(y.note, w.note), keep: zhOnly(y.keep) ?? (zhOnly(y.note) ? undefined : w.keep), try: zhOnly(y.try) ?? (zhOnly(y.note) ? undefined : w.try) };
+    });
   if (en.quiz)
     out.quiz = over(en.quiz, z?.quiz, (q, y) => ({
       ...q,

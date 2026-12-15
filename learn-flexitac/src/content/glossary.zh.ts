@@ -51,11 +51,11 @@ export const GLOSSARY_ZH: Record<string, TermZh> = {
   },
   "drive-line": {
     term: "驱动线",
-    def: `底层 FPC（Bottom FPC）上的 ${COLS} 条铜线之一。读取板每次只给一条驱动线通电。固件把它们叫作“列”（<i>columns</i>）。`,
+    def: `底层 FPC（Bottom FPC）上的 ${COLS} 条铜线之一。读取板每次只给一条驱动线通电。固件把它们叫作“列”（<i>columns</i>）；手册的制作页把它们叫作底层 FPC 的 rows。`,
   },
   "sense-line": {
     term: "感应线",
-    def: `顶层 FPC（Top FPC）上的 ${ROWS} 条铜线之一。读取板每次只“听”一条感应线，测量那里的电压（voltage）。固件把它们叫作“行”（<i>rows</i>）。`,
+    def: `顶层 FPC（Top FPC）上的 ${ROWS} 条铜线之一。读取板每次只读一条感应线，测量那里的电压（voltage）。固件把它们叫作“行”（<i>rows</i>）；手册的制作页把它们叫作顶层 FPC 的 columns。`,
   },
   pitch: {
     term: "间距",
@@ -146,7 +146,7 @@ export const GLOSSARY_ZH: Record<string, TermZh> = {
   },
   heatmap: {
     term: "热力图",
-    def: "用每个格子的颜色来表示一个数的图。FlexiTac 的查看器把每个触觉像素从深紫色（没有触摸）涂到黄色（用力触摸）。",
+    def: "用每个格子的颜色来表示一个数的图。FlexiTac 的查看器把每个触觉像素从深紫色（没有触摸）涂到黄色（这一帧里最强的接触）。",
   },
   ghosting: {
     term: "鬼影",
@@ -268,6 +268,11 @@ export const GLOSSARY_ZH: Record<string, TermZh> = {
     term: "从仿真到真实",
     aka: "sim2real · sim-to-real transfer",
     def: "把机器人在仿真（simulation）里学到的本领用到真实机器人上。只有仿真表现得像真实世界（包括触觉）时，这才行得通：两者之间的差别叫作仿真与真实的差距（sim-to-real gap）。",
+  },
+  "imitation-learning": {
+    term: "模仿学习",
+    aka: "从演示中学习",
+    def: "从录下来的演示里学会一个任务：人先把任务做一遍，录像存下机器人看到的、摸到的，以及它是怎样动的；策略学着在同样的情形下做出同样的动作。",
   },
   "reinforcement-learning": {
     term: "强化学习",

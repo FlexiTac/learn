@@ -4,8 +4,12 @@ import type { StepsChange } from "../types";
 // missing or throw (private windows, blocked site data), and the site must work without it.
 
 export interface Saved {
-  /** Lesson ids that count as done (quiz passed or every guided step completed). */
+  /** Lesson ids that count as done: the lesson's Check was passed (before 2026-12-14: its quiz passed, or every guided
+   *  step completed; those stay done). */
   done: string[];
+  /** Lesson ids whose guided steps were all reached, Check passed or not (2026-12-14: walking through a lesson no
+   *  longer marks it done; the header's progress shows these as half way). */
+  seen?: string[];
   /** Highest guided step reached, per lesson id (1-based count of completed steps). */
   steps: Record<string, number>;
   /** Last answer index per question, per lesson id. */
@@ -177,6 +181,7 @@ export function load(): Saved {
       const parsed = JSON.parse(raw) as Partial<Saved>;
       s = { ...s, ...parsed };
       if (!Array.isArray(s.done)) s.done = [];
+      if (s.seen !== undefined && !Array.isArray(s.seen)) delete s.seen;
       if (!s.steps || typeof s.steps !== "object") s.steps = {};
       if (!s.quiz || typeof s.quiz !== "object") s.quiz = {};
       if (!s.params || typeof s.params !== "object") s.params = {};
@@ -278,9 +283,21 @@ export function markDone(id: string): boolean {
   return true;
 }
 
+/** Every guided step of the lesson was reached. */
+export function isSeen(id: string): boolean {
+  return Boolean(load().seen?.includes(id));
+}
+
+export function markSeen(id: string): boolean {
+  if (isSeen(id)) return false;
+  update((s) => (s.seen ??= []).push(id));
+  return true;
+}
+
 export function resetProgress(): void {
   update((s) => {
     s.done = [];
+    s.seen = [];
     s.steps = {};
     s.quiz = {};
     s.params = {};

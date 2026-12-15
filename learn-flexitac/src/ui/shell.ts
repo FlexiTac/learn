@@ -113,7 +113,13 @@ export function mountShell(app: HTMLElement): Shell {
   const paintProgress = () => {
     const done = load().done.filter((id) => LESSONS.some((l) => l.id === id)).length;
     const ids = load().done;
-    for (const p of pips) p.classList.toggle("is-done", ids.includes(p.dataset.id!));
+    // (seen: every guided step reached, the Check not passed yet; src/ui/steps.ts)
+    const seen = load().seen ?? [];
+    for (const p of pips) {
+      const d = ids.includes(p.dataset.id!);
+      p.classList.toggle("is-done", d);
+      p.classList.toggle("is-seen", !d && seen.includes(p.dataset.id!));
+    }
     count.textContent = `${done}/${LESSONS.length}`;
     track.setAttribute("aria-valuenow", String(done));
     track.setAttribute("aria-valuetext", t("progress.valuetext", { done, total: LESSONS.length }));

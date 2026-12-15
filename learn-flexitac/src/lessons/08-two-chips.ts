@@ -26,7 +26,6 @@ const LAST = MUX_OFFSET + ROWS - 1; // the last mux channel in use
 const CHIPS = COLS / 8; // a 74HC595 has 8 outputs
 const CHIPS_W = ["one", "two", "three", "four", "five", "six"][CHIPS - 1] ?? String(CHIPS); // (in prose)
 const KOHM = `${R1 / 1000}&nbsp;kΩ`;
-const nb = (t: string) => t.replace(/ /g, "&nbsp;");
 const WALK_MS = 500; // the sketch's delay per loop: one drive line along every half second
 // step 3's grid (src/widgets/chips/together.ts SENSE_N × DRIVE_N): a small piece of the pad's grid
 const G_S = 4;
@@ -52,46 +51,49 @@ export const lesson: Lesson = {
   ],
   widget: "chips-lab",
   overview: `
-<p>In Lessons 2.1 and 2.2, one force sensor took one analog pin. The Nano has 8, and the pad has ${TAXELS} crossings, each
+<p data-step="1">In Lessons 2.1 and 2.2, one force sensor took one analog pin. The Nano has 8, and the pad has ${TAXELS} crossings, each
 a tiny force sensor. The pad's wiring already helps. Its ${ROWS} sense lines and ${COLS} drive lines meet at every
 crossing, so the board can power one drive line, listen to one sense line and read the one crossing where they meet
 (Lesson 1.2). Then it moves on to the next, fast enough to read the whole pad many times a second.</p>
 
-<p>That still leaves ${LINES} lines. The Nano has 8 analog pins for the ${ROWS} sense lines and 14 digital pins for the
+<p data-step="1">The pad has ${LINES} lines to connect. The Nano has 8 analog pins for the ${ROWS} sense lines and 14 digital pins for the
 ${COLS} drive lines, too few for either. Two kinds of cheap chip do the switching. A <dfn>multiplexer</dfn> (mux for
 short) picks the sense line that A0 listens to, and <dfn>shift registers</dfn> power one drive line at a time. They are
 the “pick one” and “drive” boxes on Lesson 1.2's cards.</p>
 
-<p>The multiplexer is an electronic rotary switch. It has 16 inputs, called <dfn>channels</dfn>, and one common pin, COM,
+<p data-step="1">The multiplexer is an electronic rotary switch. It has 16 inputs, called <dfn>channels</dfn>, and one common pin, COM,
 wired to A0. Lesson 2.1's circuit is still there, with the switch between the FSR and A0. Current from the picked channel
 flows through the ${KOHM} pull-down and makes the voltage A0 reads. When that channel carries no current, the pull-down
 holds A0 at 0 V.</p>
 
-<p>Four <dfn>select pins</dfn>, S0 to S3, pick the channel. The Nano sets each one HIGH or LOW, a 1 or a 0. Each pin set
+<p data-step="1">Four <dfn>select pins</dfn>, S0 to S3, pick the channel. The Nano sets each one HIGH or LOW, a 1 or a 0. Each pin set
 to 1 adds its worth to the channel number: S0 adds 1, S1 2, S2 4 and S3 8. Written S3 first, the way we write the
 biggest place first, 1101 is 8 + 4 + 0 + 1, channel 13. That way of writing numbers is <dfn>binary</dfn>. One more pin,
 E#, is <dfn>active LOW</dfn>: LOW switches the chip on, and HIGH disconnects every channel.</p>
 
-<p>A shift register is a row of eight boxes that each hold one <dfn>bit</dfn>, a 1 or a 0. One pin, DATA, sets the bit
+<p data-step="2">A shift register is a row of eight boxes that each hold one <dfn>bit</dfn>, a 1 or a 0. One pin, DATA, sets the bit
 that goes in next. Each time another pin, the <dfn>clock</dfn>, goes from LOW to HIGH, every bit moves one box along and
 the new bit drops into the first box. A third pin, the latch, copies all eight boxes at once into a second row of eight,
 the <dfn>output latch</dfn>, which drives the eight outputs, QA to QH.</p>
 
-<p>Put in a single 1, keep clocking and latching, and the outputs switch on one at a time. The last box spills into a pin
+<p data-step="2">Put in a single 1, keep clocking and latching, and the outputs switch on one at a time. The last box spills into a pin
 called QH′, which feeds the next chip, so ${CHIPS_W} chips in a chain act as one row of ${COLS} boxes. On the reading board
 the Nano runs all ${CHIPS_W} with two pins. D2 is DATA, and D3 drives the clock and the latch together.</p>
 
-<p>Together, the two kinds of chip read one crossing at a time. The shift registers put 5 V on one drive line and hold
-the other ${COLS - 1} at 0 V. The multiplexer connects one sense line to A0. Current can reach A0 only through the crossing
-where those two lines meet. Step 1's drawing shows that moment from the multiplexer's side: its +5 V is the powered drive
+<p data-step="3">Together, the two kinds of chip read one crossing at a time. The shift registers put 5 V on one drive line and hold
+the other ${COLS - 1} at 0 V. The multiplexer connects one sense line to A0. Current reaches A0 only through the crossing
+where those two lines meet. (Other pressed crossings on the same sense line pull A0 down a little, so neighbours are not
+perfectly independent; Lesson 2.5 comes back to that.) The two sides need different chips: the sense side needs a switch
+that lets a voltage through untouched, an analog multiplexer; the drive side needs outputs that are 5 V or firmly 0 V, a
+shift register, which also turns 2 Nano pins into ${COLS}. Step 1's drawing shows that moment from the multiplexer's side: its +5 V is the powered drive
 line, and each FSR is a crossing on it.</p>
 
-<p>Step 3 puts both chips over a small grid, ${G_S} sense lines by ${G_D} drive lines, like Lesson 1.2's 2 × 2 card made
+<p data-step="3">Step 3 puts both chips over a small grid, ${G_S} sense lines by ${G_D} drive lines, like Lesson 1.2's 2 × 2 card made
 bigger. The walking 1 powers the drive lines one by one, then the multiplexer moves to the next sense line. Each reading
 fills one cell of a map, so a press lights exactly one cell. The board reads its ${ROWS} × ${COLS} crossings the same
 way.</p>
 
-<p>Lesson 2.4 follows the pad's ${LINES} lines from its two tails to the board: gold fingers, flat cables and their
+<p data-step="3">Lesson 2.4 follows the pad's ${LINES} lines from its two tails to the board: gold fingers, flat cables and their
 sockets. Lesson 2.5 then shows these chips on the real reading board, and Lesson 2.6 reads a whole frame.</p>`,
   wiring: {
     intro: "How the Nano drives the two kinds of chip on the reading board. Pins are named as the chip makers name them: SER is DATA, SRCLK the clock and RCLK the latch. A # before or after a name marks an active-LOW pin. U2–U5 are the four shift registers and U6 the multiplexer, as printed on the board. Lesson 2.5 has every connection.",
@@ -169,23 +171,34 @@ void loop() {
   steps: [
     {
       title: "A switch that picks one",
-      // keep every step text to 3 lines in the text column at 1366-1440 px windows (the bar takes its longest step)
-      text: `The multiplexer is a 16-way switch. Click S0–S3, and each 1 adds its worth to the channel. A0 reads an FSR only when it is pressed and its channel is picked. Then try <b>${nb("Read them in turn")}</b>.`,
+      try: `Click S0 to S3 until the switch picks channel 8, then press Read them in turn.`,
+      note: `The <dfn>multiplexer</dfn> is a 16-way switch that lets a voltage through untouched. Four <dfn>select pins</dfn> spell the channel in binary: each 1 adds 8, 4, 2 or 1. A0 reads a sensor only when its channel is picked.`,
+      keep: `Four pins choose which one of 16 lines A0 hears.`,
       start: true,
       widgetView: { view: "mux" },
     },
     {
       title: "Eight boxes in a row",
-      text: `Set DATA and press <b>Clock</b>, and every bit moves one box along. <b>Latch</b> copies the boxes down to the outputs. Play the walking 1, then chain four chips for ${COLS} outputs on the same two Nano pins.`,
+      try: `Set DATA to 1 and press Clock once; then DATA 0 and Clock three times. Where is the 1?`,
+      note: `A <dfn>shift register</dfn> is a row of eight boxes. Each Clock moves every bit one box along; Latch copies the boxes to the outputs. One 1 walking along puts 5 V on one drive line and 0 V on the rest. Four chained chips give ${COLS} outputs.`,
+      keep: `Two Nano pins drive all ${COLS} drive lines.`,
       widgetView: { view: "shift" },
     },
     {
       title: "Together",
-      text: `The shift register powers one drive line and the multiplexer picks one sense line: only their crossing reaches A0. Press a few crossings, then <b>${nb("Read them all")}</b>. Each press lights one cell of the map.`,
+      try: `Press a few crossings, then press Read them all and watch the map fill in.`,
+      note: `The shift registers power one drive line and hold the rest at 0 V; the multiplexer joins one sense line to A0. Current reaches A0 only through their crossing. A pressed neighbour on the same sense line pulls the reading down a little (lesson 2.5).`,
+      keep: `A powered drive line and a picked sense line give one crossing at A0.`,
       widgetView: { view: "together" },
     },
   ],
   // (saved answers are kept by question index, src/ui/quiz.ts: a new question goes at the END)
+  goal: `How one analog pin reads ${TAXELS} crossings: one kind of chip powers a drive line, another picks a sense line.`,
+  check: [
+    { q: 0, step: 0, whyNot: `Each select pin has a worth: S3 is 8, S2 is 4, S1 is 2, S0 is 1. Add up the ones that are set to 1.` },
+    { q: 2, step: 1, whyNot: `The first clock puts the 1 into the first box, QA. Every clock after that moves it one box along. Count the moves.` },
+    { q: 3, step: 2, whyNot: `Current comes in on the powered drive line and has to leave on the picked sense line. Which crossings sit on both?` },
+  ],
   quiz: [
     {
       q: "S3, S2, S1 and S0 are 1, 0, 1, 0. Which channel does the multiplexer pick?",
@@ -209,7 +222,7 @@ void loop() {
       q: "The shift register powers drive line 5, and the multiplexer picks sense line 2. Which crossing can A0 read?",
       choices: ["Only the one where drive line 5 meets sense line 2", "Every crossing on drive line 5", "Every crossing on sense line 2", "All of them at once"],
       answer: 0,
-      why: "Current comes in on the powered drive line and leaves through the picked sense line. Only one crossing sits on both, so A0 reads that one alone. Then the scan moves on to the next.",
+      why: "Current comes in on the powered drive line and leaves through the picked sense line. Only one crossing sits on both, so that is the one A0 hears. Then the scan moves on to the next.",
     },
   ],
 };

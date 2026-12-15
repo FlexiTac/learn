@@ -71,14 +71,14 @@ export const GLOSSARY: Term[] = [
   {
     id: "drive-line",
     term: "Drive line",
-    def: `One of the ${COLS} copper lines on the Bottom FPC. The board powers one drive line at a time. The firmware calls these <i>columns</i>.`,
-    lesson: "meet-flexitac",
+    def: `One of the ${COLS} copper lines on the Bottom FPC. The board powers one drive line at a time. The firmware calls these <i>columns</i>; the handbook's fabrication page calls them the bottom FPC's rows.`,
+    lesson: "the-sandwich",
   },
   {
     id: "sense-line",
     term: "Sense line",
-    def: `One of the ${ROWS} copper lines on the Top FPC. The board listens to one sense line at a time to measure the voltage there. The firmware calls these <i>rows</i>.`,
-    lesson: "meet-flexitac",
+    def: `One of the ${ROWS} copper lines on the Top FPC. The board reads one sense line at a time: it measures the voltage there. The firmware calls these <i>rows</i>; the handbook's fabrication page calls them the top FPC's columns.`,
+    lesson: "the-sandwich",
   },
   {
     id: "pitch",
@@ -177,7 +177,7 @@ export const GLOSSARY: Term[] = [
     id: "frame",
     term: "Frame",
     def: `One complete reading of every taxel, like one photo in a video. A FlexiTac frame is ${FRAME_BYTES} bytes: the header <code>AA 55</code> then ${ROWS * COLS} readings. It sends ${FRAME_HZ} frames a second.`,
-    lesson: "meet-flexitac",
+    lesson: "put-it-together",
   },
   {
     id: "header",
@@ -207,7 +207,7 @@ export const GLOSSARY: Term[] = [
   {
     id: "heatmap",
     term: "Heatmap",
-    def: "A picture where each cell's colour shows a number. FlexiTac's viewer colours each taxel from dark purple (no touch) to yellow (strong touch).",
+    def: "A picture where each cell's colour shows a number. FlexiTac's viewer colours each taxel from dark purple (no touch) to yellow (the strongest touch in that frame).",
     lesson: "put-it-together",
   },
   {
@@ -379,7 +379,7 @@ export const GLOSSARY: Term[] = [
     term: "Teleoperation",
     aka: "teleop",
     def: "Driving a robot yourself from a distance, with a mouse, a joystick or a second \"leader\" arm. Recorded teleoperation runs are the demos a robot first learns from.",
-    lesson: "put-on-a-robot",
+    lesson: "real-robot",
   },
   {
     id: "sim-to-real",
@@ -387,6 +387,13 @@ export const GLOSSARY: Term[] = [
     aka: "sim2real, sim-to-real transfer",
     def: "Taking what a robot learned in a simulation to the real robot. It only works when the simulation behaves like the real world, touch included: the gap between the two is the sim-to-real gap.",
     lesson: "why-simulate-touch",
+  },
+  {
+    id: "imitation-learning",
+    term: "Imitation learning",
+    aka: "learning from demonstrations",
+    def: "Learning a task from recorded demonstrations: a person does the task, the recording stores what the robot saw and felt and how it moved, and the policy learns to make the same moves in the same situations.",
+    lesson: "real-robot",
   },
   {
     id: "reinforcement-learning",
@@ -399,7 +406,7 @@ export const GLOSSARY: Term[] = [
     id: "policy",
     term: "Policy",
     def: "The robot's decision program: it takes what the robot sees and feels now and gives its next move. Learning a skill means improving the policy.",
-    lesson: "why-simulate-touch",
+    lesson: "real-robot",
   },
   {
     id: "taxel-point",

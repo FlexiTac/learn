@@ -1,5 +1,5 @@
 // Smoke test over CDP (no npm deps): drives a lesson in headless Chrome and prints the figure bridge log,
-// guided-step states, Run output, theme-toggle replay, quiz result and every console error/exception.
+// guided-step states, Run output, theme-toggle replay, the Check's result and every console error/exception.
 //   npm run preview -- --port 4317 &   then
 //   node --experimental-websocket scripts/check.mjs "http://localhost:4317/#/lesson/meet-flexitac" /tmp/shots 1440 900 light steps
 //   modes: steps (lesson 1 flow) | heat (lesson 11 widget) | pick (explore mode: pick a part, detail window, Esc)
@@ -11,7 +11,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromePort } from "../../anatomy/scripts/chrome-port.mjs";
+import { chromePort } from "./chrome-port.mjs";
 import { mkdirSync } from "node:fs";
 
 const [url, outDir, w = "1440", h = "900", scheme = "light", mode = "steps"] = process.argv.slice(2);
@@ -66,7 +66,7 @@ if (mode === "steps") {
   for (let k = 0; k < 8 && !(await ev(`document.querySelector('[data-go]').disabled`)); k++) {
     await ev(`document.querySelector('[data-go]').click()`);
     await wait(2200);
-    console.log(`after press ${k + 1}:`, await last(), "| bar:", await ev(`document.querySelector('.steps-kicker').textContent+' / '+document.querySelector('[data-go]').innerText`));
+    console.log(`after press ${k + 1}:`, await last(), "| bar:", await ev(`(document.querySelector('.cp-row.is-open .cp-row-title')?.textContent??'')+' / '+document.querySelector('[data-go]').innerText`));
     await shot(`0${k + 1}-step.png`);
   }
   console.log("progress:", await ev(`document.querySelector('.progress-count').textContent`));
@@ -84,10 +84,21 @@ if (mode === "steps") {
   console.log("bridge after toggle:", await summary());
   console.log("after toggle:", await last(), "theme:", await ev(`document.documentElement.dataset.theme`), "src:", await ev(`document.querySelector('iframe').getAttribute('src')`));
   await shot("05-toggled.png");
-  // quiz
-  await ev(`(()=>{for(const [i,a] of [[0,1],[1,1],[2,3]]){const r=document.querySelectorAll('[data-q="'+i+'"] input')[a];r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}})()`);
+  // the Check (the companion's, src/ui/companion.ts): open it from the bar's check dot, and try each question's choices
+  // until one is right; passing every question marks the lesson done
+  await ev(`document.querySelector('.step-check')?.click()`);
   await wait(300);
-  console.log("quiz:", await ev(`document.querySelector('.quiz-score').textContent`), "| storage:", await ev(`localStorage.getItem('learn-flexitac:v1')`));
+  const nq = await ev(`document.querySelectorAll('.cp-pip').length`);
+  for (let q = 0; q < nq; q++) {
+    for (let j = 0; j < 6; j++) {
+      await ev(`document.querySelectorAll('.cp-choice')[${j}]?.click()`);
+      await wait(150);
+      if (await ev(`Boolean(document.querySelector('.cp-fb.is-right'))`)) break;
+    }
+    await ev(`document.querySelector('.cp-btn[data-act="nextq"]')?.click()`);
+    await wait(150);
+  }
+  console.log("check:", await ev(`document.querySelector('.cp-done')?.textContent ?? 'not passed'`), "| storage:", await ev(`localStorage.getItem('learn-flexitac:v1')`));
 } else if (mode === "heat") {
   await wait(500);
   await ev(`document.querySelector('[data-run]').click()`);

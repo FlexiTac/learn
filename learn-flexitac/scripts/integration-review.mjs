@@ -32,7 +32,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const { chromePort } = await import(pathToFileURL(resolve(root, "../anatomy/scripts/chrome-port.mjs")).href);
+const { chromePort } = await import(pathToFileURL(resolve(root, "scripts/chrome-port.mjs")).href);
 
 // ------------------------------------------------------------------ args
 const args = process.argv.slice(2);
@@ -641,7 +641,7 @@ async function runOne(browser, port, job) {
         await ev(`document.querySelector('.steps [data-go]').click()`);
         await wait(s === 0 ? 2200 : 2200);
         const info = await fx(`({st:__ir.state(),labels:__ir.labels().map(l=>l.title),hint:__ir.reveal()})`);
-        const txt = await ev(`document.querySelector('.steps-kicker')?.textContent`);
+        const txt = await ev(`(() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })()`);
         say(`  step ${s + 1}/${nSteps} "${txt}": ${JSON.stringify(info)}`);
         await shot(`step${s + 1}`, s === nSteps - 1);
       }

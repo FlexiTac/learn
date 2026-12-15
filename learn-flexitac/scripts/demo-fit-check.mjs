@@ -9,7 +9,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromePort } from "../../anatomy/scripts/chrome-port.mjs";
+import { chromePort } from "./chrome-port.mjs";
 
 const base = (process.argv[2] ?? "http://localhost:4317/").replace(/#.*$/, "");
 const PHONES = [

@@ -67,54 +67,55 @@ export const lesson: Lesson = {
     reset: [{ name: "reset" }, { name: "pick", arg: null }, { name: "labels", arg: "all" }],
   },
   overview: `
-<p>The reading board is a small <dfn>PCB</dfn>, a printed circuit board: a stiff board whose copper paths join the
+<p data-step="1">The reading board is a small <dfn>PCB</dfn>, a printed circuit board: a stiff board whose copper paths join the
 parts soldered onto it. On a breadboard like the one in Lesson 2.1, the same circuit would need dozens of jumper wires,
-${LINES} for the pad's lines alone.</p>
+${LINES} for the pad's lines alone. This lesson describes version 1.0 of the 32 × 16 reading board, the one whose design
+files are in the hardware repository.</p>
 
-<p>Its parts are ones you have met, and each has a short name that the drawings use. The Nano from Lesson 2.1 is U1.
+<p data-step="1">Its parts are ones you have met, and each has a short name that the drawings use. The Nano from Lesson 2.1 is U1.
 R1 is a ${KOHM} resistor doing the job of the one in that lesson: it turns a change in resistance into a voltage on A0.
 The four shift registers of Lesson 2.3 are U2 to U5, and its multiplexer is U6. The two cable sockets are FPC1, for the
 Top FPC's ${ROWS} sense lines, and FPC2, for the Bottom FPC's ${COLS} drive lines.</p>
 
-<p>A board starts as a <dfn>schematic</dfn>: a drawing that shows which pin connects to which, and nothing about where
+<p data-step="2">A board starts as a <dfn>schematic</dfn>: a drawing that shows which pin connects to which, and nothing about where
 the parts sit. In the real drawing, many wires end in a name tag, such as SC5, instead of running all the way: pins
 with the same tag are joined. The board was drawn in EasyEDA, an <dfn>EDA</dfn> (electronic design automation) program
 that runs in a web browser.</p>
 
-<p>One choice you can read in the schematic: each shift register's #OE (output enable) pin is wired to ground. The #
+<p data-step="2">One choice you can read in the schematic: each shift register's #OE (output enable) pin is wired to ground. The #
 means active LOW, as in Lesson 2.3: the pin does its job at 0&nbsp;V, so the outputs are always on. The chosen drive
 line sits at 5&nbsp;V and the other ${COLS - 1} are held at 0&nbsp;V instead of being left unconnected. That drains
 much of the current that could sneak through other pressed crossings and make an untouched one look pressed, which is
 called <dfn>ghosting</dfn>. It limits ghosting but does not remove it.</p>
 
-<p>Next comes the <dfn>PCB layout</dfn>: the board at its real size, ${SIZE}&nbsp;mm, with every part in its place and
+<p data-step="3">Next comes the <dfn>PCB layout</dfn>: the board at its real size, ${SIZE}&nbsp;mm, with every part in its place and
 copper joining them. EasyEDA builds it from the schematic. Each part arrives as its <dfn>footprint</dfn>, the copper
 pads its pins are soldered to, and a thin straight line, a <dfn>ratline</dfn>, joins every two pads that must connect. The
 designer drags the parts into place, then draws a copper path along each ratline. Before the files go out, a
 design-rule check flags any path closer than ${GAP}&nbsp;mm to another ${EXTERNAL}.</p>
 
-<p>Each copper path is a <dfn>trace</dfn>, ${TRACE}&nbsp;mm wide on this board. The board has two copper layers, one on
+<p data-step="3">Each copper path is a <dfn>trace</dfn>, ${TRACE}&nbsp;mm wide on this board. The board has two copper layers, one on
 each side. Where one trace would have to cross another, it goes down through a <dfn>via</dfn>, a small copper-plated
 hole, and carries on along the other side; this board has ${VIAS}. The Nano stands on two rows of <dfn>header sockets</dfn>,
 strips of small metal-lined holes that its pins push into. They hold it high enough for two of the shift registers, U4
 and U5, to sit underneath, and that keeps the board small.</p>
 
-<p>To have it made, EasyEDA exports three kinds of file. The <dfn>Gerber files</dfn> are one drawing per layer: the
+<p data-step="4">To have it made, EasyEDA exports three kinds of file. The <dfn>Gerber files</dfn> are one drawing per layer: the
 copper, the <dfn>solder mask</dfn> (the green coating), the <dfn>silkscreen</dfn> (the white lettering), the outline
 and the holes. The <dfn>BOM</dfn> (bill of materials) lists the five kinds of part, and the <dfn>pick-and-place
 file</dfn> gives each of the eight small parts its position and angle. A factory such as JLCPCB makes the boards and
 solders the parts on, which is called <dfn>PCBA</dfn>.</p>
 
-<p>Five boards cost ${usd(ORDER_TOTAL)} before shipping: ${usd(ORDER.pcb)} for the boards and ${usd(ORDER.pcba)} for
+<p data-step="4">Five boards cost ${usd(ORDER_TOTAL)} before shipping: ${usd(ORDER.pcb)} for the boards and ${usd(ORDER.pcba)} for
 the assembly. Most of the assembly price is paid once per order: ${usd(ORDER.setup)} to set up and
 ${usd(ORDER.extended)} for the four less common parts, so each board costs far less in a bigger order. The boards take
 about a week to arrive.</p>
 
-<p>The Nano is not part of that order. You solder two 15-pin header sockets into the board's ${HOLES} holes
+<p data-step="4">The Nano is not part of that order. You solder two 15-pin header sockets into the board's ${HOLES} holes
 ${INFERRED} and press the Nano in, or solder the Nano straight in, then flash the firmware, as Lesson 1.3 shows. To
 order the same board, use the Gerber, BOM and pick-and-place files linked from the hardware guide.</p>
 
-<p>Put together, the parts make two paths. The drive path powers one drive line: D2 and D3, then U2–U5, then FPC2 and
+<p data-step="5">Put together, the parts make two paths. The drive path powers one drive line: D2 and D3, then U2–U5, then FPC2 and
 the pad. The sense path listens to one sense line: the pad, then FPC1, U6 and A0, with R1. The reading belongs to the
 one crossing where the two lines meet. Lesson 2.6 shows how the board walks through all ${TAXELS} of them,
 ${FRAME_HZ} times a second.</p>`,
@@ -192,9 +193,9 @@ ${FRAME_HZ} times a second.</p>`,
   steps: [
     {
       title: "One board, parts you know",
-      // keep every step text to 3 lines in the text column at 1366-1440 px windows: the bar takes its longest step's
-      // height, and the figure keeps the rest
-      text: `The parts here are the ones from Lessons 2.1, 2.3 and 2.4: the Nano, R1, two kinds of chip and two cable sockets. <span class="only-mouse">Click</span><span class="only-touch">Tap</span> the board to lift the Nano and see each one named.`,
+      try: `Press Show me, or <span class="only-mouse">click</span><span class="only-touch">tap</span> the board to lift the Nano and name each part.`,
+      note: `Every part here is one you have met: the Nano and R1 from lesson 2.1, ${CHIPS} shift registers and a multiplexer from lesson 2.3, and two cable sockets from lesson 2.4.`,
+      keep: `The board is lessons 2.1 to 2.4 soldered onto one piece.`,
       // the lesson opens here (figure.initial is this pose): the board closed and the hint. Show me lifts the Nano;
       // the learner's own click on the board does the same and counts (src/ui/steps.ts)
       start: true,
@@ -203,7 +204,10 @@ ${FRAME_HZ} times a second.</p>`,
     },
     {
       title: "Draw the circuit",
-      text: `A schematic shows which pins connect, not where the parts sit. Follow D2 and D3 to the chain of four shift registers. <span class="only-mouse">Click</span><span class="only-touch">Tap</span> a part to see its wires, or open the real drawing.`,
+      try: `<span class="only-mouse">Click</span><span class="only-touch">Tap</span> a shift register to light up its wires, then switch to Real for the full drawing.`,
+      note: `A <dfn>schematic</dfn> shows which pin joins which, and nothing about where the parts sit. Follow D2 and D3: two Nano pins feed a chain of ${CHIPS} shift registers that drives all ${COLS} drive lines.`,
+      keep: `Two pins and a chain of chips do the work of ${COLS} wires.`,
+      hide: ["pcb-hint"],
       stage: "pcb-design",
       widgetView: { view: "schematic" },
       // (Fig 3 underneath: the Nano up, as step 5 starts)
@@ -211,20 +215,26 @@ ${FRAME_HZ} times a second.</p>`,
     },
     {
       title: "Place the parts, draw the copper",
-      text: `The real board, ${SIZE}&nbsp;mm, with traces on both sides. The lit clock wire takes vias to the other side. Press <b>Before the copper</b> to see the lines the traces were drawn along.`,
+      try: `Press Before the copper to see the lines the traces were drawn along.`,
+      note: `The <dfn>PCB layout</dfn> is the real board, ${SIZE} mm, with every part in place. Copper paths, called <dfn>traces</dfn>, run on both sides; where one must cross another, it drops through a small plated hole, a <dfn>via</dfn>. This board has ${VIAS}.`,
+      keep: `The schematic says what joins; the layout says where it runs.`,
       stage: "pcb-design",
       // the clock net lit as it opens (the schematic's pink clock wire: both sides, 3 vias)
       widgetView: { view: "layout", net: "D3_CLK" },
     },
     {
       title: "Send it to a factory",
-      text: `EasyEDA exports three kinds of file. A factory made ${ORDER.boards} boards with their parts for ${usd(ORDER_TOTAL)} plus shipping, in about a week. You add the Nano and flash it (Lesson&nbsp;1.4).`,
+      try: `Look at the three kinds of file the factory needs.`,
+      note: `EasyEDA, a drawing program that runs in the browser, exports drawings of each layer, a parts list and a placement file. A factory made ${ORDER.boards} boards and soldered the parts on for ${usd(ORDER_TOTAL)}, in about a week. You add the Nano yourself (lesson 1.3).`,
+      keep: `Most of that price is paid once per order, not per board.`,
       stage: "pcb-design",
       widgetView: { view: "order" },
     },
     {
       title: "Two paths",
-      text: `The shift registers power one drive line (pink); the multiplexer passes one sense line to A0 (teal). The two meet at one crossing on the pad, which Lesson 2.6 plugs in.`,
+      try: `Follow the pink drive path and the teal sense path to where they meet.`,
+      note: `The shift registers power one drive line; the multiplexer passes one sense line to A0. Each reading is lesson 2.1's <dfn>voltage divider</dfn>: the selected crossing on top, R1 below, turning its current into a voltage.`,
+      keep: `One drive line and one sense line pick out one crossing.`,
       // the cards go (their teal leaders would read as the sense path), the Nano up, the scan paused on the first
       // reading: both paths lit and the only colour on the board
       act: [{ name: "labels", arg: null }, { name: "lift" }, { name: "seek", arg: 1 }],
@@ -233,6 +243,12 @@ ${FRAME_HZ} times a second.</p>`,
   // (2026-11-09: the two steps became five; only the first stayed)
   stepsAdded: [{ keep: 1 }],
   // the first two come from "Pick one crossing" with their saved answers (src/state/store.ts migrateIds)
+  goal: `How the reading board went from a drawing of its circuit, to copper, to five boards from a factory.`,
+  check: [
+    { q: 0, step: 1, whyNot: `The chips are chained, so the bits pass from one chip to the next. Look at how many Nano pins the chain is wired to in step 2.` },
+    { q: 2, step: 4, whyNot: `Powering lines is the shift registers' job. In step 5, follow the path that ends at A0: what chooses the line on it?` },
+    { q: 5, step: 2, whyNot: `On a two-layer board, copper can run on either side. Step 3 shows how a trace gets from one side to the other.` },
+  ],
   quiz: [
     {
       q: `How many Arduino pins does it take to drive all ${COLS} drive lines?`,

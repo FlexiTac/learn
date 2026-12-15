@@ -23,6 +23,7 @@
 // buttons; the tiles have their own keys. The learner's build, sketch and monitor rate are saved in localStorage
 // (try/catch) and come back; Start over (and reset(), the steps' restart) clears them, and Undo brings them back.
 import { tx } from "../i18n";
+import { WIDE_QUERY } from "../state/layout";
 import { paintText } from "../i18n/paint";
 import type { Theme, WidgetCtx, WidgetInstance } from "../types";
 import { badge } from "../ui/bits";
@@ -329,7 +330,9 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     if (v === "run") return Math.round(clamp(w * 0.31, 262, 340));
     return Math.round(clamp(w * 0.27, 250, 300));
   };
-  const narrow = () => size.w < 620;
+  // (the stacked form only in the stacked page: side by side the stage has a fixed height, which the stacked bench,
+  // up to 1329 px tall, would overflow, covering the steps bar; 2026-12-14, seen at 1024-1100 px windows)
+  const narrow = () => size.w < 620 && !window.matchMedia(WIDE_QUERY).matches;
   const fitScene = () => {
     if (!sc) return;
     sc.resize(stage.clientWidth, stage.clientHeight);
@@ -1843,6 +1846,32 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
       paintWires();
       paintKeys();
     }
+    syncHold();
+  }
+  // The hold (WidgetCtx.hold; the lesson's step 3, "Wire it", is gated: GuidedStep.gate). Until the circuit is built
+  // (the Nano, the two parts and the four connections, as the Hint's own check for the wiring says), the steps bar's
+  // "Next step" on that step is locked and says why, and so are the dots of the steps after it; the Hint is the way to
+  // get on. (2026-12-14, audit V-s2a-01: the lesson could be walked to its end on an empty breadboard.) Worked out
+  // again after every change, with the hint.
+  function syncHold() {
+    if (!ctx.hold) return;
+    const built = sc ? buildHint(build, "wires", readPin(), G.hole).done : false;
+    ctx.hold(
+      built
+        ? null
+        : {
+            text: T({ en: "Build the circuit first: the parts and all four connections.", zh: "先把电路搭好：放上零件，接好四条连接。" }),
+            action: coachOn
+              ? undefined
+              : {
+                  label: W()["coach.btn"],
+                  run: () => {
+                    coachOn = true;
+                    paintCoach();
+                  },
+                },
+          },
+    );
   }
   /** "Do this step": the hint's one thing, as the learner would have done it (Undo takes it back). */
   const doStep = () => {

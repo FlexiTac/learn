@@ -3,7 +3,7 @@
 // flash card (the commands to type in place of photos) and the Fix card, which is the Troubleshooter
 // (src/widgets/flash-doctor.ts, loaded when the card is first opened, kept while it shows). Data: BUILD in
 // lessons/12-build-your-own.ts.
-import { fill, strings, t } from "../i18n";
+import { fill, strings } from "../i18n";
 import { paintText } from "../i18n/paint";
 import { BUILD, type BuildStep } from "../lessons/12-build-your-own";
 import { locBuild } from "../lessons/zh/_build";
@@ -58,6 +58,8 @@ const S = strings(
     thumbs: "Photos and clip",
     clip: "▶ clip",
     photoN: "Photo {k}: {alt}",
+    check: "Check",
+    checkTitle: "Check yourself: the lesson's questions, one at a time",
   },
   {
     kicker: "制作清单",
@@ -78,12 +80,17 @@ const S = strings(
     thumbs: "照片和视频片段",
     clip: "▶ 片段",
     photoN: "照片 {k}：{alt}",
+    check: "自我检测",
+    checkTitle: "自我检测：本课的题目，一次一题",
   },
 );
 
 const img = (n: number, size: "sm" | "full") => `media/guide/guide-${String(n).padStart(2, "0")}${size === "sm" ? "-sm" : ""}.webp`;
 const keyOf = (s: BuildStep, c: { id: string }) => `${s.id}.${c.id}`;
 const TOTAL = BUILD.reduce((n, s) => n + s.checks.length, 0);
+/** A terminal block: a "#" line is a comment, any other line a command with its prompt. */
+const termHtml = (lines: string[]) =>
+  lines.map((l) => (l.startsWith("#") ? `<span class="w-build-com">${esc(l)}</span>` : l ? `<span class="w-build-prompt" aria-hidden="true">$ </span>${esc(l)}` : "")).join("\n");
 
 export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
   const saved = read();
@@ -105,7 +112,6 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     <section class="w-build-card" aria-live="polite"></section>
     </div>
     <div class="w-build-foot">
-      <p class="w-build-where mono"></p>
       <div class="w-build-nav"></div>
     </div>`;
   el.append(root);
@@ -131,7 +137,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
       const label = z.tab;
       return `<button type="button" data-step="${s.id}" aria-current="${s.id === current ? "step" : "false"}" class="${done ? "is-done" : ""}" title="${esc(z.title)}">
         <span class="mono">${label}</span>${done ? `<span class="w-build-tick" aria-label="${S().done}">✓</span>` : ""}</button>`;
-    }).join("");
+    }).join("") + (ctx.check ? `<button type="button" data-check class="w-build-check" title="${esc(S().checkTitle)}"><span aria-hidden="true">✓</span><span>${S().check}</span></button>` : "");
     count.textContent = `${checked.size} / ${TOTAL}`;
     bar.style.width = `${(100 * checked.size) / TOTAL}%`;
   }
@@ -146,14 +152,13 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     doctor = null;
   };
   // The bar at the bottom of the stage, where every other lesson has its steps bar (2026-12-13, user: "Next lesson" in
-  // the same place in every lesson, so it is found without looking): which card this is on the left, Back and Next step
-  // at the right end; on the last card Next step is the ink "Next lesson" link, as a lesson's last guided step has it.
-  // It stays in view while the card above it scrolls.
+  // the same place in every lesson, so it is found without looking): Back and Next step at the right end; on the last
+  // card Next step is the ink "Next lesson" link, as a lesson's last guided step has it. It stays in view while the
+  // card above it scrolls. (Which card this is, is said by the row of stops above and by the companion's rows beside
+  // the stage, src/ui/companion.ts: the bar's own "Step k of n" line went on 2026-12-14.)
   const foot = root.querySelector<HTMLElement>(".w-build-nav")!;
-  const where = root.querySelector<HTMLElement>(".w-build-where")!;
   const paintFoot = () => {
     const i = BUILD.findIndex((x) => x.id === current);
-    where.textContent = t("steps.kicker", { k: i + 1, n: BUILD.length, title: locBuild(BUILD[i]).title.replace(/^\d+ · /, "") });
     foot.innerHTML = `
           <button type="button" class="btn-ghost" data-go="-1" ${i === 0 ? "disabled" : ""}>${S().back}</button>
           ${i === BUILD.length - 1 ? (nextLessonButton(ctx.lesson)?.outerHTML ?? "") : `<button type="button" class="btn-primary" data-go="1">${S().next}</button>`}`;
@@ -189,9 +194,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     if (s.term) {
       card.innerHTML = `
       <div class="w-build-media">
-        <pre class="w-build-term mono" aria-label="${esc(s.term.caption)}">${s.term.lines
-          .map((l) => (l.startsWith("#") ? `<span class="w-build-com">${esc(l)}</span>` : l ? `<span class="w-build-prompt" aria-hidden="true">$ </span>${esc(l)}` : ""))
-          .join("\n")}</pre>
+        <pre class="w-build-term mono" aria-label="${esc(s.term.caption)}">${termHtml(s.term.lines)}</pre>
         <p class="w-build-cap">${esc(s.term.caption)}</p>
       </div>
       <div class="w-build-body">
@@ -258,7 +261,9 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
       if (span) span.textContent = c.text;
     }
     if (s.term) {
-      q(".w-build-term")?.setAttribute("aria-label", s.term.caption);
+      const pre = q(".w-build-term");
+      pre?.setAttribute("aria-label", s.term.caption);
+      if (pre) pre.innerHTML = termHtml(s.term.lines);
       const cap = card.querySelector(".w-build-media .w-build-cap");
       if (cap) cap.textContent = s.term.caption;
       return;
@@ -299,9 +304,12 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     save();
     paintNav();
     paintCard();
+    // the companion beside the stage opens the same stop (Lesson.walk)
+    ctx.walkAt?.(BUILD.findIndex((x) => x.id === id));
   }
 
   nav.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest("[data-check]")) return ctx.check?.();
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-step]");
     if (b) go(b.dataset.step!);
   });
@@ -388,8 +396,14 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
 
   paintNav();
   paintCard();
+  ctx.walkAt?.(BUILD.findIndex((x) => x.id === current));
 
   return {
+    walkTo(k) {
+      if (!BUILD[k] || BUILD[k].id === current) return;
+      go(BUILD[k].id);
+      scroller.scrollTop = 0;
+    },
     destroy() {
       offLang();
       io?.disconnect();

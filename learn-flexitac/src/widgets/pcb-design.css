@@ -338,6 +338,23 @@
 .pcb-real[hidden] {
   display: none;
 }
+/* (a phone: the drawing keeps a width at which its letters can be read, about 9 px, and the view scrolls sideways) */
+@container (max-width: 560px) {
+  .pcb-simple {
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .pcb-simple .pcb-sch-svg {
+    width: 700px;
+    max-width: none;
+    height: auto;
+    aspect-ratio: 1000 / 484;
+  }
+  .pcb-sch .pcb-area {
+    min-height: 348px;
+  }
+}
 .pcb-sch-svg {
   display: block;
   width: 100%;
@@ -458,6 +475,27 @@
   stroke: var(--ink);
   stroke-width: 1.8;
   stroke-linejoin: round;
+}
+/* the picked crossing of the pad: R1's zigzag with an arrow through it (a resistance that changes) */
+.pcb-sch-svg .tx {
+  transition: opacity 0.18s var(--ease);
+}
+.pcb-sch-svg .tx .zz,
+.pcb-sch-svg .tx .tx-var {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pcb-sch-svg .tx .tx-var {
+  stroke-width: 1.5;
+}
+.pcb-sch-svg .tx .tx-head {
+  fill: var(--ink);
+}
+.pcb-sch-svg .tx-l .wl {
+  fill: var(--text);
 }
 .pcb-sch-svg .part .nm {
   font-size: 16px;

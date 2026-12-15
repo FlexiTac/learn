@@ -69,8 +69,8 @@ const geo = () =>
     const sb = r(document.querySelector('.stage-body')); const card = document.querySelector('.demo-card'); const f = document.querySelector('iframe.figure-frame'); const fb = r(f);
     const lead = document.querySelector('.demo-leader'); const lp = lead && lead.querySelector('.demo-leader-line');
     const room = (window.__focus && window.__focus.sense !== null && window.__focus.room) || (window.__band && window.__band.right > 0 && window.__band.room) || null;
-    const lines = (() => { const t = document.querySelector('.steps-text:not(.steps-sizer)'); const lh = parseFloat(getComputedStyle(t).lineHeight); return Math.round(t.getBoundingClientRect().height / lh); })();
-    const sizers = [...document.querySelectorAll('.steps-sizer')].map((t) => Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)));
+    const lines = (() => { const t = document.querySelector('.cp-row.is-open .cp-note'); const lh = parseFloat(getComputedStyle(t).lineHeight); return Math.round(t.getBoundingClientRect().height / lh); })();
+    const sizers = [...document.querySelectorAll('.cp-row.is-open .cp-note')].map((t) => Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)));
     return { stage: sb, frame: fb, card: card ? { ...r(card), demo: card.dataset.demo, compact: card.hasAttribute('data-compact'), large: card.hasAttribute('data-large'), overflow: card.scrollHeight - card.clientHeight } : null,
       padRight: room ? fb.x + room.x : null, ring: window.__focus && window.__focus.ring ? { x: fb.x + window.__focus.ring.x, y: fb.y + window.__focus.ring.y, rx: window.__focus.ring.rx } : null, span: window.__focus ? window.__focus.span || null : null,
       leader: lead ? { hidden: lead.classList.contains('is-hidden'), d: lp ? lp.getAttribute('d') : null } : null, lines, sizers };

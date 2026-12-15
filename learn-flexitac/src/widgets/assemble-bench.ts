@@ -15,7 +15,7 @@
 // leads on to the lesson's step 2, the test (ctx.nextStep: the Heatmap lab over the stage); the lesson counts as done
 // there, as its steps bar counts it. Until everything is in, the bench holds the lesson on this step (ctx.hold; 2026-
 // 12-13, user: "Next step" went straight to the test, so nobody put the sensor together): the steps bar's "Next step"
-// is locked and, pressed, says "Put the sensor together first: 3 of 7 done" with "Show the next move", which opens
+// is locked and, pressed, says "Put the sensor together first: 3 of 7 done" with "Hint" (the bench's own button's name), which opens
 // the Hint here and brings the view to the stop to do now; the progress card rings twice to say where the work is.
 // The Hint button (as in Lesson 2.2) says the next single thing to do, in the bar's line in place of the stop's own words,
 // outlines the part and the place (amber, with a line between them), and its "Do this step" does that one thing; it
@@ -147,7 +147,7 @@ const S = strings(
     "next.test": "Next: test it",
     // the steps bar, asked to go on before everything is in (ctx.hold)
     "hold.text": "Put the sensor together first: {k} of {n} done.",
-    "hold.show": "Show the next move",
+    "hold.show": "Hint",
     // why a drop could not join
     "no.velo-top": "The Velostat goes on the bottom part (the 32 drive lines). The top part closes over it.",
     "no.velo-bare": "Press the bottom FPC onto a lamination sheet first.",
@@ -191,8 +191,8 @@ const S = strings(
     "coach.do": "替我做这一步",
     "coach.close": "关闭提示",
     "path.aria": "拼装的顺序",
-    "path.top": "上半部分",
-    "path.bot": "下半部分",
+    "path.top": "上层片",
+    "path.bot": "下层片",
     "path.velo": "Velostat",
     "path.sandwich": "三明治",
     "path.extender": "转接板",
@@ -202,11 +202,11 @@ const S = strings(
     "path.done": "已完成",
     "path.now": "现在做这一步",
     "path.todo": "还没做",
-    "do.parts": "把两块 FPC 各拖到一张覆膜上，做出上半部分和下半部分。",
+    "do.parts": "把两块 FPC 各拖到一张覆膜上，做出上层片和下层片。",
     "do.top": "把上层 FPC（12 条线）拖到一张覆膜上。",
     "do.bot": "把下层 FPC（32 条线）拖到一张覆膜上。",
-    "do.velo": "把 Velostat 铺到下半部分上，盖住它的电极。",
-    "do.sandwich": "把上半部分拖到下半部分上。它会翻过来，铜面朝下盖住 Velostat。",
+    "do.velo": "把 Velostat 铺到下层片上，盖住它的电极。",
+    "do.sandwich": "把上层片拖到下层片上。它会翻过来，铜面朝下盖住 Velostat。",
     "do.extender": "每条尾线插一块转接板：32 针的插下层尾线，16 针的插上层尾线。",
     "do.ffc": "把每根排线插到它的转接板上：32 针排线插 32 针转接板，16 针插 16 针。",
     "do.board": "把每根排线空着的一头接到读取板：32 针排线接 FPC2，16 针排线接 FPC1。",
@@ -223,8 +223,8 @@ const S = strings(
     "name.f32": "32 针排线",
     "name.nano": "Arduino Nano",
     "name.board": "读取板",
-    "name.topPart": "上半部分",
-    "name.botPart": "下半部分",
+    "name.topPart": "上层片",
+    "name.botPart": "下层片",
     "info.top": "上层 FPC：12 条铜感应线，加一条长长的尾线，尾端是 12 根金手指。",
     "info.bot": "下层 FPC：32 条铜驱动线，加一条 A 字形的尾线，尾端是 32 根金手指。",
     "info.sheet": "覆膜：一面带胶的透明膜。它给薄薄的 FPC 一个平整、挺括的背面。",
@@ -235,10 +235,10 @@ const S = strings(
     "info.f32": "32 针排线：把 32 条驱动线送到读取板的 FPC2 座子。",
     "info.nano": "Arduino Nano：它负责扫描，再通过 USB 把每一帧送到电脑。",
     "info.board": "读取板：四个移位寄存器轮流给驱动线通电，多路选择器挑一条感应线接到 A0。它还缺一块 Nano。",
-    "ok.lam-top": "上层 FPC 贴到覆膜上了：这就是上半部分。",
-    "ok.lam-bot": "下层 FPC 贴到覆膜上了：这就是下半部分。",
-    "ok.velo": "Velostat 盖住了下半部分的电极。",
-    "ok.close": "上半部分翻面盖到 Velostat 上：它的 12 条线和下半部分的 32 条线十字交叉。这就是传感垫。",
+    "ok.lam-top": "上层 FPC 贴到覆膜上了：这就是上层片。",
+    "ok.lam-bot": "下层 FPC 贴到覆膜上了：这就是下层片。",
+    "ok.velo": "Velostat 盖住了下层片的电极。",
+    "ok.close": "上层片翻面盖到 Velostat 上：它的 12 条线和下层片的 32 条线十字交叉。这就是传感垫。",
     "ok.plug-c32": "32 针转接板插到了下层尾线上。",
     "ok.plug-c16": "16 针转接板插到了上层尾线上。这条尾线从 32 针转接板上方翘过去。",
     "ok.ffc-f32": "32 针排线插进了它的转接板。空着的一头要接到 FPC2。",
@@ -252,12 +252,12 @@ const S = strings(
     "done.look": "再看看",
     "next.test": "下一步：测一测",
     "hold.text": "先把传感器拼好：已完成 {k} / {n}。",
-    "hold.show": "告诉我下一步",
-    "no.velo-top": "Velostat 要铺在下半部分上（32 条驱动线那块）。上半部分再盖上来。",
+    "hold.show": "提示",
+    "no.velo-top": "Velostat 要铺在下层片上（32 条驱动线那块）。上层片再盖上来。",
     "no.velo-bare": "先把下层 FPC 贴到一张覆膜上。",
-    "no.close-novelo": "先把 Velostat 铺到下半部分上。没有它，两层线会直接碰在一起。",
+    "no.close-novelo": "先把 Velostat 铺到下层片上。没有它，两层线会直接碰在一起。",
     "no.close-bare": "先把两块 FPC 都贴到覆膜上。",
-    "no.close-under": "要把上半部分拿到下半部分上：翻面盖到 Velostat 上的是上半部分。",
+    "no.close-under": "要把上层片拿到下层片上：翻面盖到 Velostat 上的是上层片。",
     "no.conn-open": "先把三明治合上，然后再给尾线插转接板。",
     "no.conn-wrong16": "太窄了：下层尾线有 32 根金手指，要用 32 针转接板。",
     "no.conn-wrong32": "上层尾线只有 12 根金手指，要用 16 针转接板。",
@@ -267,8 +267,8 @@ const S = strings(
     "no.port-taken": "这个座子已经插了一根排线。",
     "hint.lam-bot": "把下层 FPC（32 条驱动线）拖到近处那张覆膜上，铜面朝上。",
     "hint.lam-top": "把上层 FPC（12 条感应线）拖到另一张覆膜上。",
-    "hint.velo": "把 Velostat 铺到下半部分上，盖住它的电极。",
-    "hint.close": "把上半部分拖到下半部分上。它会翻过来，铜面朝下贴住 Velostat。",
+    "hint.velo": "把 Velostat 铺到下层片上，盖住它的电极。",
+    "hint.close": "把上层片拖到下层片上。它会翻过来，铜面朝下贴住 Velostat。",
     "hint.plug-c32": "把 32 针转接板插到下层尾线上，就是有 32 根金手指的那条宽尾线。",
     "hint.plug-c16": "把 16 针转接板插到上层尾线的 12 根金手指上。",
     "hint.ffc-f32": "把 32 针排线插到 32 针转接板上。",
@@ -940,7 +940,13 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
   ro.observe(stage);
   // (the note sits just above the bar's card, which grows with the Hint's row)
   const foot = $<HTMLElement>(".ab-foot");
-  const roFoot = new ResizeObserver(() => root.style.setProperty("--ab-foot", `${foot.offsetHeight}px`));
+  // (and the view keeps that much clear under the parts, plus a label's height: the lowest parts' labels hang under
+  // them. Not more than 40 % of the stage, so a short window still shows the parts.)
+  const roFoot = new ResizeObserver(() => {
+    root.style.setProperty("--ab-foot", `${foot.offsetHeight}px`);
+    const h = stage.getBoundingClientRect().height;
+    scene.room(Math.min(foot.offsetHeight + 12 + 30, h * 0.4));
+  });
   roFoot.observe(foot);
   const offTheme = ctx.onTheme((t) => {
     theme = t;

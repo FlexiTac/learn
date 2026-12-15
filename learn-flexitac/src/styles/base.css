@@ -396,7 +396,6 @@ a.chip:hover {
 @media (forced-colors: active) {
   .step-dot.is-current:not(:focus-visible),
   .strip-card.is-current:not(:focus-visible),
-  .tab.is-active:not(:focus-visible),
   [aria-pressed="true"]:not(:focus-visible) {
     outline: 2px solid Highlight;
     outline-offset: -4px;

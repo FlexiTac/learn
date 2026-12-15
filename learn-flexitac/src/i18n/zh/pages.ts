@@ -20,17 +20,17 @@ export const PAGES_ZH: Partial<Record<keyof typeof PAGES_EN, string>> = {
 
   // ------------------------------------------------------------------ lesson list (src/views/lessons.ts)
   "lessons.lede":
-    "从第 1.1 课开始：每一课用到的词，前面的课都解释过。通过一课的测验，或者走完它的引导步骤，这一课就算完成。",
+    "从第 1.1 课开始。第 1 部分让你看到整个传感器怎样工作，第 2 部分打开读取板，第 3 部分做仿真。通过一课最后的自我检测（两三道题），这一课就算完成。",
 
   // ------------------------------------------------------------------ about (src/views/about.ts)
   "about.title": "关于本课程",
   "about.lede":
-    'Learn FlexiTac 面向本科生和高中生，讲解 <a href="{site}" target="_blank" rel="noopener noreferrer">FlexiTac</a> 触觉传感器和它的读取板，配有可以拆开的实时交互图形：传感器本身、怎样用它，以及装在机器人手指上的 FlexiTac（第 1 部分），读取板（第 2 部分），以及仿真器怎样做出同样的触觉（第 3 部分）。',
+    'Learn FlexiTac 面向本科生和高中生，讲解 <a href="{site}" target="_blank" rel="noopener noreferrer">FlexiTac</a> 触觉传感器和它的读取板，配有可以拆开的实时交互图形：传感器本身、怎样用它，以及装在机器人手指上的 FlexiTac（第 1 部分），读取板（第 2 部分），以及仿真器怎样做出同样的触觉（第 3 部分）。真要动手制作、烧录和使用，请看官方手册 <a href="https://flexitac.github.io/doc/" target="_blank" rel="noopener noreferrer">Build with FlexiTac</a>：课程和手册不一致的地方，以手册为准。',
   "about.numbers.title": "数字从哪里来",
   "about.numbers.p1":
     '本站的每个数字都读自同一个共享数据文件夹，图形和讲解视频用的也是它。这个文件夹的内容提取自项目自己的文件：FPC 和电路板的 Gerber 文件、BOM 和贴片坐标文件、原理图、固件、硬件指南，以及<a href="{paper}" target="_blank" rel="noopener noreferrer">论文</a>。每条参数旁边的灰色标签注明了它的来源。',
   "about.numbers.p2":
-    "这个传感器没有力的测量数据，所以压力曲线都是“示意”，从不以牛顿为单位显示。机器人那一课（1.5）和第 3 部分会在你的浏览器里运行一个小型触觉仿真：它的力以牛顿（N）为单位，但每一个力也都是“示意”，来自为教学选定的数值。FlexiTac 在机器人上的安装方式参照 FlexiTac 团队自己的实物（他们的照片）；只为这个例子画出的零件标为“建议做法”。",
+    "这个传感器还没有公开的力标定数据（论文只说有一段近似线性的范围），所以压力曲线都是“示意”，从不以牛顿为单位显示。机器人那一课（1.5）和第 3 部分会在你的浏览器里运行一个小型触觉仿真：它的力以牛顿（N）为单位，但每一个力也都是“示意”，来自为教学选定的数值。FlexiTac 在机器人上的安装方式参照 FlexiTac 团队自己的实物（他们的照片）；只为这个例子画出的零件标为“建议做法”。",
   "about.credits.title": "致谢与许可",
   "about.credits.hw":
     'FlexiTac 硬件：<a href="{hwRepo}" target="_blank" rel="noopener noreferrer">FlexiTac 硬件仓库</a>（CC BY-NC 4.0）。',
@@ -40,7 +40,7 @@ export const PAGES_ZH: Partial<Record<keyof typeof PAGES_EN, string>> = {
   "about.credits.robot":
     '机器人：Seeed Studio 的 <a href="{rebot}" target="_blank" rel="noopener noreferrer">reBot-DevArm</a>（用它的 CAD 模型，按本课程的风格绘制）。软指：<a href="{umi}" target="_blank" rel="noopener noreferrer">UMI</a> 鳍形软指。',
   "about.credits.sim":
-    '触觉仿真方法（第 3 部分）：<a href="{vtRefine}" target="_blank" rel="noopener noreferrer">VT-Refine</a>（CoRL 2025），它的真机实验结果会在之后的一课中展示；浏览器里的模型是本课程自己的简化版本。',
+    '触觉仿真方法（第 3 部分）：<a href="{vtRefine}" target="_blank" rel="noopener noreferrer">VT-Refine</a>（CoRL 2025），它的真机实验结果见第 1.6 课；浏览器里的模型是本课程自己的简化版本。',
   "about.credits.layout":
     '版式参考了 <a href="https://learn-arduino-red.vercel.app/" target="_blank" rel="noopener noreferrer">Learn Arduino</a> 的结构；没有复用任何素材。',
   "about.progress.title": "你的进度",

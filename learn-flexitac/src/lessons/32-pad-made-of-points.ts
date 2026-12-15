@@ -24,17 +24,17 @@ export const lesson: Lesson = {
   widget: "sim-points",
   widgetCard: true,
   overview: `
-<p><b>Points, not layers.</b> A simulator cannot afford to model the pad's five thin layers and the Velostat inside. It keeps
+<p data-step="1">A simulator cannot afford to model the pad's five thin layers, Velostat included. It keeps
 only what matters: <i>where</i> the pad can feel. It lays ${ROWS} × ${COLS} = ${TAXELS} <dfn>taxel points</dfn> on the
 finger's gripping face, 2 mm apart, one for every crossing of the real pad.</p>
-<p><b>Touched or not.</b> Every step of the simulation, it checks each point against the objects around it. A point that
+<p data-step="1">At every step of the simulation, the simulator checks each point against the objects around it. A point that
 ends up inside an object is touched; the others feel nothing. In the card, move the glass ball (or tube) over the pad and
 hold the button to press it in.</p>
-<p><b>Same numbers as the real pad.</b> Each point gets a number, k = i × 32 + j (i = sense line 0–11, j = drive line
+<p data-step="2">Each point gets a number, k = i × 32 + j (i = sense line 0–11, j = drive line
 0–31), in exactly the order the reading board sends its ${TAXELS} readings in a frame. So a simulated frame and a real
 frame line up square by square, and the same program can read both.</p>
-<p><b>They move with the finger.</b> The points are fixed to the finger's surface, so when the finger moves or the soft fin
-bends round an object, the points go with it and keep their numbers.</p>
+<p data-step="3">The points are fixed to the finger's surface, so when the finger moves, the points go with it
+and keep their numbers.</p>
 <p class="aside">This is this course's own simplified model, running in your browser
 (<span class="badge badge-illustrative">illustrative</span>). Research simulators such as VT-Refine lay their points the
 same way: a 12 × 32 lattice at 2 mm on the pad's face.</p>`,
@@ -48,21 +48,32 @@ same way: a 12 × 32 lattice at 2 mm on the pad's face.</p>`,
   steps: [
     {
       title: "384 points",
-      // keep every text to 2-3 lines in a 475-530 px column (1366-1440 px windows)
-      text: `To the simulator, the pad is just ${ROWS} × ${COLS} = ${TAXELS} points on the finger's face, 2 mm apart. <span class="only-mouse">Move the ball over it and hold the button</span><span class="only-touch">Press and hold on it, and drag to move the ball</span>: the points inside it light up.`,
+      try: `<span class="only-mouse">Move the ball over the pad and hold the mouse button.</span><span class="only-touch">Press and hold on the pad, and drag to move the ball.</span>`,
+      note: `To the simulator, the pad is just ${ROWS} × ${COLS} = ${TAXELS} points on the finger's face, 2 mm apart. A point inside the ball is touched; the others feel nothing. A point only feels what touches it exactly; a real crossing also feels a little around it.`,
+      keep: `The simulator checks ${TAXELS} points, not five layers of film.`,
       start: true,
       widgetView: { object: "ball", bent: false, order: false },
     },
     {
       title: "In frame order",
-      text: "Each point has a number, k = i × 32 + j, in exactly the order the real board sends a frame. Watch the count run through the pad and the map.",
+      try: `Guess the number of a point before the count reaches it, then watch the count run.`,
+      note: `Each point has a number, k = i × ${COLS} + j, where i is its sense line and j its drive line, both counted from 0. That is exactly the order in which the real board sends a frame.`,
+      keep: `The numbering is the same, so one program can read simulated frames and real ones.`,
       widgetView: { bent: false, order: true },
     },
     {
-      title: "They bend along",
-      text: "Soft fingers bend. The points ride along with the finger's face and keep their numbers, so the map below keeps its order. Try the tube too.",
+      title: "They move with the finger",
+      try: `Press the tube on the bent finger and watch the map keep its order.`,
+      note: `The points are fixed to the finger's face, so they move with it and keep their numbers. The bending here is an illustration: in the research simulators the pad is rigid, and softness is handled by letting the contact give a little.`,
+      keep: `The points ride with the finger; the frame order never changes.`,
       widgetView: { bent: true, order: false },
     },
+  ],
+  goal: `How a simulator stands for a FlexiTac pad: ${TAXELS} points on the finger, numbered like a real frame.`,
+  check: [
+    { q: 0, step: 0, whyNot: `Five layers are what the real pad is made of. Step 1 shows what the simulator checks instead.` },
+    { q: 1, step: 1, whyNot: `Put the numbers into k = i × 32 + j. Multiply the sense line by 32 first, then add the drive line.` },
+    { q: 2, step: 2, whyNot: `The points are fixed to the finger's face. When the face moves, where do the points go, and does their order change?` },
   ],
   quiz: [
     {
@@ -78,7 +89,7 @@ same way: a 12 × 32 lattice at 2 mm on the pad's face.</p>`,
       why: "k = 2 × 32 + 5 = 69: the same place the real board's frame puts that reading.",
     },
     {
-      q: "The soft finger bends round an object. What happens to the points?",
+      q: "The finger moves and turns as the robot works. What happens to the points?",
       choices: ["They stay where they were", "They move with the finger's face and keep their numbers", "They get new numbers", "Half of them switch off"],
       answer: 1,
       why: "The points are fixed to the finger's surface: they follow it and the frame keeps its order.",

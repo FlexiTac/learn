@@ -1,0 +1,806 @@
+/* The lesson's head row and the companion, the right card that follows the step on show (src/ui/companion.ts).
+   Text sizes on the guided path: 22 the title, 15.5 the note and a question, 15 the action line, the sentence to keep,
+   the rows and the main button, 14.5 the goal, the choices and the article, 13 links, doors and small print, 12 the
+   small numbers. Sentence case everywhere: no upper-case letter-spaced labels here, and no bold lead-ins.
+   Lines that must meet: the head's left edge is the stage card's border, its last door ends on the companion's border;
+   the companion's foot is as tall as the steps bar (61 px), so their top lines are one line across the page. */
+
+/* ---------------------------------------------------------------- head: number, title, goal, doors */
+.lesson-head {
+  grid-area: head;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  min-width: 0;
+  padding: 2px 0 0;
+}
+.lesson-head-l {
+  min-width: 0;
+}
+.lesson-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* (a fixed height: the head row is as tall in Chinese as in English, so the stage is too) */
+  height: 28px;
+  margin: 0;
+  font: 650 22px/28px var(--sans);
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.lesson-no {
+  flex: none;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--on-lc);
+  font: 700 12px/22px var(--sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: 0;
+}
+.lesson-title .badge {
+  font-weight: 500;
+}
+.lesson-done-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font: 500 13px/1 var(--sans);
+  letter-spacing: 0;
+  color: var(--accent);
+}
+.lesson-done-chip[hidden] {
+  display: none;
+}
+.lesson-done-chip .icon {
+  width: 14px;
+  height: 14px;
+}
+.lesson-goal {
+  min-height: 21px;
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  line-height: 21px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.doors {
+  display: flex;
+  gap: 8px;
+  flex: none;
+  padding-bottom: 1px;
+}
+.door {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
+  font: 500 13px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.door:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.door .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+.door-n {
+  color: var(--muted);
+  font-weight: 400;
+}
+.door[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.door[aria-pressed="true"] .icon {
+  color: var(--accent);
+}
+
+/* ---------------------------------------------------------------- the card */
+.cp {
+  position: relative;
+  --cp-good: #2e7a3c;
+  --cp-good-soft: rgba(46, 122, 60, 0.07);
+  --cp-good-line: rgba(46, 122, 60, 0.35);
+  --cp-bad: #b5473a;
+  --cp-bad-soft: rgba(181, 71, 58, 0.06);
+  --cp-hint-soft: rgba(217, 138, 6, 0.09);
+  --cp-hint-line: rgba(217, 138, 6, 0.4);
+}
+:root[data-theme="dark"] .cp {
+  --cp-good: #63c078;
+  --cp-good-soft: rgba(99, 192, 120, 0.1);
+  --cp-good-line: rgba(99, 192, 120, 0.4);
+  --cp-bad: #ec8073;
+  --cp-bad-soft: rgba(236, 128, 115, 0.1);
+  --cp-hint-soft: rgba(242, 180, 69, 0.1);
+  --cp-hint-line: rgba(242, 180, 69, 0.42);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .cp {
+    --cp-good: #63c078;
+    --cp-good-soft: rgba(99, 192, 120, 0.1);
+    --cp-good-line: rgba(99, 192, 120, 0.4);
+    --cp-bad: #ec8073;
+    --cp-bad-soft: rgba(236, 128, 115, 0.1);
+    --cp-hint-soft: rgba(242, 180, 69, 0.1);
+    --cp-hint-line: rgba(242, 180, 69, 0.42);
+  }
+}
+.cp-main {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 12px 16px;
+}
+.cp-main:focus-visible {
+  outline-offset: -3px;
+}
+/* a soft edge where the text runs on under the foot, or has scrolled up under the card's top */
+.cp-fade {
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.cp-fade-end {
+  bottom: 61px;
+  height: 36px;
+  background: linear-gradient(to bottom, transparent, var(--card) 85%);
+}
+.cp-fade-top {
+  top: 1px;
+  height: 28px;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: linear-gradient(to top, transparent, var(--card) 70%);
+}
+.cp.is-clipped .cp-fade-end,
+.cp.is-scrolled .cp-fade-top {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- the steps: every step a row, the one on show open */
+.cp-track {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cp-row {
+  border-radius: 10px;
+}
+.cp-row-head {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  font: 400 15px/1.35 var(--sans);
+  color: var(--muted);
+  cursor: pointer;
+}
+.cp-row-head:hover {
+  color: var(--ink);
+}
+.cp-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--face);
+}
+/* (a stop the stage does not number, lesson 1.3's Parts, Flash, Test and Fix: a dot) */
+.cp-num.is-dot::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.cp-row.is-done .cp-num {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.cp-row.is-open {
+  background: var(--card-2);
+}
+.cp-row.is-open .cp-row-head {
+  color: var(--ink);
+  font-weight: 600;
+  padding-top: 12px;
+  cursor: default;
+}
+.cp-row.is-open .cp-num {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-lc);
+}
+.cp-track.is-long .cp-row:not(.is-open) .cp-row-head {
+  min-height: 34px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+}
+.cp-body {
+  padding: 6px 16px 16px 44px;
+}
+/* what to do on the stage: the first thing read */
+.cp-try {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  margin: 0 0 12px;
+  padding: 9px 12px 10px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.cp-try-ico {
+  display: grid;
+  place-items: center;
+  height: 21px;
+  color: var(--accent);
+}
+.cp-try-ico .icon {
+  width: 17px;
+  height: 17px;
+}
+.cp-note {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.cp-note > p {
+  margin: 0;
+}
+.cp-note > p + p {
+  margin-top: 8px;
+}
+/* (a defined term is marked by its dotted underline, not by weight) */
+.cp-note dfn,
+.cp-more-body dfn,
+.cp-lesson dfn {
+  font-weight: inherit;
+}
+/* the one sentence to keep */
+.cp-keep {
+  margin: 12px 0 0;
+  padding: 1px 0 1px 12px;
+  border-left: 3px solid var(--accent);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.cp-more {
+  margin-top: 12px;
+}
+.cp-more + .cp-more {
+  margin-top: 6px;
+}
+.cp-more-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 13px/1.4 var(--sans);
+  color: var(--accent);
+  text-align: left;
+  cursor: pointer;
+}
+.cp-more-btn:hover span {
+  text-decoration: underline;
+}
+.cp-more-btn .icon {
+  width: 13px;
+  height: 13px;
+  transform: rotate(90deg);
+}
+.cp-more.is-open .cp-more-btn .icon {
+  transform: rotate(-90deg);
+}
+/* the article under its step: no rule above it, no bold (a term keeps its underline; a number is not shouted) */
+.cp .cp-more-body.prose,
+.cp .cp-lesson .prose {
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--text);
+  border: 0;
+  padding-top: 0;
+}
+.cp .cp-more-body.prose b,
+.cp .cp-more-body.prose strong,
+.cp .cp-lesson .cp-sec.is-step .prose b,
+.cp .cp-lesson .cp-sec.is-step .prose strong {
+  font-weight: inherit;
+  color: inherit;
+}
+/* the folded layer: a 1 px rule in the lesson's soft colour on the text column, the text 12 px in */
+.cp .cp-more-body.prose {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 1px solid var(--accent-line);
+}
+.cp .cp-more-body.prose > * + *,
+.cp .cp-lesson .prose > * + * {
+  margin-top: 10px;
+}
+.cp .cp-more-body.prose > :first-child,
+.cp .cp-lesson .prose > :first-child {
+  margin-top: 0;
+}
+
+/* ---------------------------------------------------------------- the foot: the check bar, or the way back */
+.cp-foot {
+  flex: none;
+  display: flex;
+  height: 61px;
+  border-top: 1px solid var(--line);
+}
+.cp-foot[hidden] {
+  display: none;
+}
+.cp-foot.is-back {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 20px 0 16px;
+}
+.cp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px;
+  border: 0;
+  background: none;
+  font: 500 13px/1.2 var(--sans);
+  color: var(--accent);
+  cursor: pointer;
+}
+.cp-back .icon {
+  width: 13px;
+  height: 13px;
+  transform: rotate(180deg);
+}
+.cp-back:hover span {
+  text-decoration: underline;
+}
+.cp-meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+.cp-check-btn {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px 0 22px;
+  border: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: none;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.cp-check-btn:focus-visible {
+  outline-offset: -3px;
+}
+.cp-check-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px dashed var(--line-strong);
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.cp-check-ico .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+.cp-check-txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cp-check-title {
+  font: 600 15px/1.3 var(--sans);
+}
+.cp-check-sub {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.cp-check-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+}
+.cp-check-go .icon {
+  width: 13px;
+  height: 13px;
+}
+/* the last step: the bar in the lesson's tint, a quiet word in its colour (never a second filled button beside "Next
+   lesson") */
+.cp-foot.is-last {
+  background: var(--accent-soft);
+  border-top-color: var(--accent-line);
+}
+.cp-foot.is-last .cp-check-ico {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.cp-foot.is-last .cp-check-go {
+  color: var(--accent);
+}
+.cp-start {
+  font: 600 13px/1 var(--sans);
+}
+.cp-foot.is-passed .cp-check-ico {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-lc);
+}
+
+/* ---------------------------------------------------------------- the check, one question at a time */
+.cp-quiz {
+  padding: 8px 10px 0;
+}
+.cp-qhead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.cp-qtitle {
+  margin: 0;
+  font: 600 15px/1.3 var(--sans);
+  color: var(--ink);
+}
+.cp-qmeta {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cp-pips {
+  display: flex;
+  gap: 4px;
+}
+.cp-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+}
+.cp-pip.is-cur {
+  border-color: var(--accent);
+}
+.cp-pip.is-ok {
+  border-color: var(--cp-good);
+  background: var(--cp-good);
+}
+.cp-q {
+  margin: 0 0 14px;
+  font: 600 15.5px/1.5 var(--sans);
+  color: var(--ink);
+}
+.cp-choices {
+  display: grid;
+  gap: 8px;
+}
+.cp-choice {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--face);
+  text-align: left;
+  font: 400 14.5px/1.45 var(--sans);
+  color: var(--text);
+  cursor: pointer;
+}
+.cp-choice:hover {
+  border-color: var(--line-strong);
+}
+.cp-letter {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.cp-mark {
+  align-self: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.cp-mark .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.6;
+}
+/* a wrong pick: a red frame and a cross (never colour alone), and no line through the words */
+.cp-choice.is-wrong {
+  border-color: var(--cp-bad);
+  background: var(--cp-bad-soft);
+  color: var(--ink);
+}
+.cp-choice.is-wrong .cp-mark {
+  background: var(--cp-bad);
+}
+.cp-choice.is-right {
+  border-color: var(--cp-good);
+  background: var(--cp-good-soft);
+  color: var(--ink);
+}
+.cp-choice.is-right .cp-mark {
+  background: var(--cp-good);
+}
+:root[data-theme="dark"] .cp-mark {
+  color: #141415;
+}
+.cp-fb {
+  margin-top: 12px;
+  padding: 12px 14px 14px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.cp-fb p {
+  margin: 0;
+}
+.cp-fb.is-wrong {
+  background: var(--cp-hint-soft);
+  border: 1px solid var(--cp-hint-line);
+}
+.cp-fb.is-right {
+  background: var(--cp-good-soft);
+  border: 1px solid var(--cp-good-line);
+}
+.cp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 7px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--face);
+  font: 500 13px/1.2 var(--sans);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.cp-btn:hover {
+  border-color: var(--ink);
+}
+.cp-btn .icon {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.cp-fb .cp-done {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-weight: 600;
+  color: var(--cp-good);
+}
+.cp-done .icon {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.2;
+}
+/* (the course's last lesson: a short look back and the way on, under "Lesson done") */
+.cp-fb .cp-next {
+  margin-top: 10px;
+  color: var(--text);
+}
+.cp-next a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- the whole lesson, one section per step; the tables */
+.cp-lesson,
+.cp-ref {
+  padding: 6px 10px 8px;
+}
+.cp-lede {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.cp-sec + .cp-sec,
+.cp-lesson > .quiz {
+  margin-top: 22px;
+}
+.cp-sec-title {
+  margin: 0 0 8px;
+  font: 600 13px/1.4 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+.cp-sec.is-cur {
+  margin-left: -10px;
+  padding-left: 7px;
+  border-left: 3px solid var(--accent);
+}
+.cp-sec.is-cur .cp-sec-title {
+  color: var(--accent);
+}
+.cp-lesson > .quiz {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.cp-ref .prose {
+  font-size: 14.5px;
+}
+/* the code above its notes (src/views/lesson.ts codeBlock): the caption and the code box, flush with the text */
+.cp-ref[data-ref="code"] .code-caption {
+  padding: 0 0 8px;
+}
+.cp-ref[data-ref="code"] .code-wrap {
+  margin: 0 0 18px;
+}
+/* long inline names (Gerber/CSV file names) break anywhere rather than run past the card */
+.cp-main code {
+  overflow-wrap: anywhere;
+}
+
+/* ---------------------------------------------------------------- say it once: stage lines a step's note already says */
+.stage.hide-demo-extra .demo-extra,
+.stage.hide-rl-cap .rl-cap {
+  display: none !important;
+}
+.stage.hide-pcb-hint .pcb-hint {
+  visibility: hidden;
+}
+
+/* Chinese: a little more air for CJK lines */
+:lang(zh) .cp-note,
+:lang(zh) .cp-keep,
+:lang(zh) .cp-try {
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+/* (a defined term stays in one piece: 策略（policy） never breaks after its first character) */
+:lang(zh) .cp-note dfn {
+  white-space: nowrap;
+}
+.nb {
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- shorter desktop windows (1366 x 768): a one-line head */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .lesson-head {
+    align-items: center;
+  }
+  /* the goal sits beside the title when it fits, and moves under it when it does not (never cut off) */
+  .lesson-head-l {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 14px;
+  }
+  .lesson-title {
+    flex: none;
+    font-size: 20px;
+  }
+  .lesson-goal {
+    margin: 0;
+    min-width: 0;
+    white-space: normal;
+  }
+  .door-n {
+    display: none;
+  }
+  .cp-row-head {
+    min-height: 34px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .cp-note {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+}
+
+/* ---------------------------------------------------------------- stacked (tablet, phone): the page scrolls, not the card */
+@media (max-width: 1023.98px), (max-height: 639.98px), (max-width: 1180.98px) and (max-aspect-ratio: 799/1000) {
+  .lesson-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 16px;
+  }
+  .lesson-title {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 28px;
+  }
+  .lesson-goal {
+    white-space: normal;
+  }
+  .doors {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+  /* (a finger's target on a tablet or a phone: the 18 px "Read more" line gets 32 px of height) */
+  .cp-more-btn {
+    min-height: 32px;
+  }
+  /* (the card is as tall as its text: no share of a fixed height to take) */
+  .cp-main {
+    flex: none;
+    overflow: visible;
+  }
+  .cp-fade {
+    display: none;
+  }
+}
+@media (max-width: 600.98px) {
+  .lesson-title {
+    font-size: 19px;
+    line-height: 25px;
+  }
+  .cp-body {
+    padding-left: 16px;
+  }
+  .door-n {
+    display: none;
+  }
+}

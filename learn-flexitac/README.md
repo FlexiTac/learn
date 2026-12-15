@@ -26,7 +26,7 @@ only a file name; the order is `LESSONS`. The ids, in order: `meet-flexitac`, `t
 ```
 #/                     home: hero, then each section's title and its three chapter cards (cover pictures)
 #/lessons              all lessons, grouped by section and chapter
-#/lesson/<id>          a lesson: stage (figure / widget / media) + guided steps, tabs, lesson strip
+#/lesson/<id>          a lesson: head row (title, goal, doors), stage (figure / widget / media) + steps bar, companion
 #/glossary[/<term>]    glossary (a term id scrolls to and highlights it)
 #/about                sources, badges, licences, reset progress
 ```
@@ -211,13 +211,57 @@ with no rewrites.
 
 ## Lesson page layout (desktop)
 
-The right column is the lesson text, one card the column's full height. Its Code tab shows the lesson's code,
-highlighted and read only (each `{{name}}` at its default value), above the notes. The "Try it yourself" code card
-(editable numbers, Copy, Run) and the chevron that folded it are off for now: the user removed them on 2026-11-12, and
-`SHOW_CODE_CARD` in `src/views/lesson.ts` brings both back (the Code tab then shows only the notes). With the card on,
-it is capped at 40% of the column, the Run output floats over the bottom of the code (× closes it) instead of pushing
-the cards, the chevron at the end of the tab row folds the card to its header ("read the lesson"), and below 860 px of
-window height the "Edit the boxed numbers" hint is dropped. Stacked layouts show everything in page flow.
+Above the two cards is the head row: the lesson's number, its title (the page's h1), one sentence on what the lesson is
+for (`goal`), and the doors to its reference (Whole lesson, Parts, Wiring, Code, Specs). The left card is the stage with
+the steps bar under it: the dots, a dashed dot for the Check, and the button. The bar has no words. The right card is
+the companion (`src/ui/companion.ts`), which follows the step on show (2026-12-14; before that it was a panel with tabs
+whose Overview held the title, the whole article and the quiz, painted once):
+
+- **Steps.** Every guided step is a row, and the one on show is open: what to do on the stage (`try`), what happens and
+  why (`note`), the sentence to keep (`keep`), and the article's paragraphs that belong to the step, folded ("Read more
+  · N words", opened in place). A row moves the stage to its step, and the stage's own dots and button move the rows.
+- **Check yourself** is the card's foot on every step: two or three questions (`check`), one at a time. A wrong answer
+  gets that question's `whyNot` (the mechanism to think about, never the answer) and "Look again at step k". Passing
+  the Check marks the lesson done.
+- **Doors.** Whole lesson puts the article in the companion's place, one section per step (the step on show marked),
+  then "More questions" (the questions the Check leaves out). Parts, Wiring, Code and Specs show their tables there.
+  "Back to step k" at the foot returns. Using the stage (a dot, Next step) also brings the steps back.
+
+Lines that meet: the head row starts on the stage card's border and its last door ends on the companion's; the
+companion's foot is as tall as the steps bar (61 px), so their top lines are one line across the page. A lesson without
+guided steps whose widget has stops of its own (Lesson 1.3's build checklist) lists them in `walk`; the widget says
+which stop is on show (`WidgetCtx.walkAt`) and opens the one picked in the companion (`WidgetInstance.walkTo`).
+A stop carries `no` only when the stage itself numbers it (1.3's assembly steps 1 to 4, as on its station chips and in the
+hardware guide); the other stops show a dot in the companion and go by their title, so the page has one numbering.
+
+Type on a stage (2026-12-14, the audit's small-type findings): a label, a read-out, a caption or a button is at least
+12 px, and an axis number or a tick at least 11 px. The widgets' stylesheets were raised to that floor in one pass. Left
+at their own sizes: the four demo cards of Lesson 1.2 and the robot picture (`pad-demo`, `unit-demo`, `grid-demo`,
+`velostat-demo`, `robot-grasp`), whose drawings are laid out from measured text in forms fitted to a band beside the
+figure, and the text inside the prebuilt figures. A new widget starts from the floor.
+
+A figure's own number in its corner ("Fig 5") is hidden in a lesson (`FigureHost.hideFigNo`): lessons have numbers of
+their own. The course's last lesson ends its Check with a short look back and links to the handbook, the hardware
+repository and PyFlexiTac (`cp.whatNext`).
+
+Narrow windows and small screens (2026-12-14, the phone and tablet pass):
+
+- A bench (1.4, 2.1, 2.2) takes its stacked form, the panel under the workbench, only in the stacked page
+  (`WIDE_QUERY` in `src/state/layout.ts`), never by its own width alone: side by side the stage has a fixed height,
+  and a stacked bench was up to 1329 px tall there and covered the steps bar (1024 to 1100 px windows). In the
+  stacked page a bench is given most of the window's height (`lesson.css`, `min-height: clamp(420px, 62svh, 720px)`).
+- The 1.4 bench tells its scene how much room its progress card takes (`AsmScene.room`), so the card never covers the
+  lowest parts and their labels (seen at 1366 x 768).
+- A widget's own layer is a stacking context (`.widget-slot { isolation: isolate }`): a badge it raises cannot show
+  through the next step's picture.
+- On a phone the steps bar is two rows, the dots and then the buttons, so a dot stays a 28 px target with up to nine
+  of them; the doors wrap; the 2.5 schematic keeps a readable width and scrolls sideways; a root grid of a widget
+  has `minmax(0, 1fr)` columns, so one long nowrap label cannot make the whole card wider than the screen (2.3).
+
+The Code door shows the lesson's code, highlighted and read only (each `{{name}}` at its default value), above the
+notes. The "Try it yourself" code card (editable numbers, Copy, Run) is off: the user removed it on 2026-11-12, and
+`SHOW_CODE_CARD` in `src/views/lesson.ts` brings it back under the companion (capped at 40% of the column; the Run
+output floats over the bottom of the code). Stacked layouts show everything in page flow.
 
 ## Add a lesson
 
@@ -262,13 +306,14 @@ lesson all take its colour. `--on-lc` is the text colour on a lesson-colour fill
   when the learner reaches the step ("Next step", its dot, or "Show me" on a step not reached yet); jumping to step k
   replays the poses of steps 1..k. An optional `show` list is that step's "Show me" once it is in its pose (a
   scripted press, the pad taken apart): each `{name, arg, at?: ms, once?: true}`, never replayed for a jump. The
-  button reads "Show me" while there is something to show, then "Next step", then "Done". A first step marked
+  button reads "Show me" while there is something to show, then "Next step"; on the last step it reads "Next lesson"
+  (in the course's last lesson: "Check yourself" until its Check is passed, then "Done"). A first step marked
   `start: true` is the lesson's starting pose (`figure.initial` puts the figure there): the lesson always opens on
   it, already reached, whatever progress was saved (the dots still show what was done), and "start again" returns to
   it. Give the figure a `reset` list so "start again" and jumping between steps land in a known pose.
   Act names per figure are listed on `FigAct` in `src/types.ts` (exact arguments: each figure's `live.js`).
-  The steps bar keeps the height of the lesson's longest step text (and the button the width of its widest label),
-  so moving between steps never resizes the figure. A step may add `demo: "<id>"` (`DemoId`): a small card
+  The steps bar is one row of the same height in every step (the button keeps the width of its widest label), so
+  moving between steps never resizes the figure. A step may add `demo: "<id>"` (`DemoId`): a small card
   (`src/ui/demo.ts`, content `src/widgets/<id>-demo.ts`) that opens once the step's pose is up and closes when the
   step changes or the learner closes it. Each demo has a side and its placement rules in `src/ui/demo.ts` (`SPECS`):
   - `velostat` (lesson 1 step 3): RIGHT of the exploded pad, press → resistance (illustrative).
@@ -283,13 +328,30 @@ lesson all take its colour. `--on-lc` is the text colour on a lesson-colour fill
   of steps learners may already have done is listed in the lesson's `stepsAdded` (0-based indices, in the order they were
   added): saved progress is moved onto the same steps once per learner (`migrateSteps` in `src/state/store.ts`, the
   revision kept in `stepsRev`).
-- **Quiz:** 3 questions, one clearly right answer each, and a `why` that teaches, not just confirms.
+- **The companion's words**, for every step: `try` (at most 16 words: what to do on the stage, naming the control; a
+  step that can only be watched asks for a prediction, "Guess first, then watch: ..."), `note` (at most 40 words: what
+  happens and why, with each new term in a `<dfn>`), `keep` (one sentence, at most 16 words). In Chinese: 30, 90 and 30
+  characters. `goal` is one sentence under the title, at most 20 words. The steps' old one-paragraph `text` is gone from
+  the course's lessons (the field stays optional for the lessons set aside, which still carry it). One thing is read in one place, once: `hide` names the stage lines a step's note already says
+  (`demo-extra`: a card's closing sentence; `rl-cap`; `pcb-hint`). Write the facts right the first time: a short line
+  on the path is read by everyone, so an overstatement there ("only", "alone", "how hard") teaches more people wrong.
+- **The article** (`overview`): each top-level block names its step, `data-step="2"` (1-based); `data-covered` marks a
+  block the step's note already says (it shows only in the whole lesson). A heading with `data-step` makes a fold of
+  its own out of the blocks under it, named by the heading (Lesson 1.3's sections). A block without a step is listed
+  under "Also in this lesson". The Chinese article takes the English one's steps by place, so the two must have the
+  same blocks in the same order (in development the console warns when they do not). The companion drops a
+  paragraph's bold lead-in when it shows the paragraph under its step; write new paragraphs without one.
+- **Quiz and Check:** `quiz` holds the questions, one clearly right answer each, and a `why` that teaches, not just
+  confirms. `check` picks two or three of them for the Check: `{ q, step, whyNot }`, where `step` is the step that
+  teaches it and `whyNot` (one or two sentences, at most 30 words) is what a wrong answer is told. A stem must not
+  name its own answer. A new question goes at the end of `quiz` (answers are saved by index).
 - **Code** (`code`): ≤ ~46 characters per line so it fits the panel. `{{name}}` placeholders show their default
   value on the Code tab (editable numbers on the code card, when it is on); give each a `params` entry. `run(params, ctx)` is the sim: drive `ctx.figure` / `ctx.widget` and
   return the console lines.
 
-A lesson counts as done when its quiz is fully right **or** all its guided steps have been shown. Progress, quiz
-answers, edited code values, the chosen tab, the theme and the language live in `localStorage["learn-flexitac:v1"]`
+A lesson counts as done when its Check is passed. Reaching every guided step marks it seen (a ring on its pip in the
+header's progress), not done (2026-12-14; lessons done under the earlier rule, quiz right or all steps shown, stay
+done). Progress, quiz answers, edited code values, the theme and the language live in `localStorage["learn-flexitac:v1"]`
 (every access is wrapped; the site works without storage).
 
 ## Two languages (English, 简体中文)
@@ -336,6 +398,7 @@ vite.config.ts             @shared alias, fs.allow, relative base
 scripts/sync-figures.mjs   figures -> public/figures
 scripts/thumbs.mjs         figure + lesson thumbnails -> public/thumbs/*.webp
 scripts/check.mjs          CDP smoke test
+scripts/chrome-port.mjs    the DevTools port of a Chrome the scripts start (their own helper, no other repository needed)
 scripts/explore-review.*   end-to-end explore review (all lessons, both themes, phones)
 scripts/clean-review.mjs   clean start + detail window review (one lesson, one size)
 scripts/feel-review.mjs    lesson 1 end to end: feel mode, take apart, Velostat (one size)

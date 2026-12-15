@@ -165,7 +165,7 @@ const S = strings(
     header: "先发出帧头字节 {b}",
     muxReset: "多路选择器复位",
     channel: "（通道 {c}）",
-    listen: "正在听 {sense}{ch}",
+    listen: "正在读 {sense}{ch}",
     catchUp: "输出跟上了",
     loadOut: "一个 1 进入移位级；输出要晚一个时钟才显示它",
     load: "一个 1 进入移位寄存器，还没有驱动线是 HIGH",

@@ -24,7 +24,7 @@ function chapterGroup(sec: number, k: number, c: Chapter, done: string[]): strin
                 <span class="lesson-card-body">
                   <span class="kicker mono"><span class="lesson-num" aria-hidden="true">${lessonNo(l)}</span>${t("lesson.no", { no: lessonNo(l) })}${l.status === "draft" ? ` · <span class="badge badge-draft">${t("badge.draft")}</span>` : ""}${done.includes(l.id) ? ` · ${icon("check")} ${t("state.done")}` : ""}</span>
                   <span class="lesson-card-title">${esc(loc(l).title)}</span>
-                  <span class="lesson-card-lede">${loc(l).lede}</span>
+                  <span class="lesson-card-lede">${loc(l).goal ? esc(loc(l).goal!) : loc(l).lede}</span>
                 </span>
               </a></li>`,
               )

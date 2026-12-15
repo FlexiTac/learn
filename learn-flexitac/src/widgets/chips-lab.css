@@ -53,6 +53,9 @@
   --cl-panel: var(--face);
   position: relative;
   display: grid;
+  /* (one column that may be narrower than its widest line: on a phone the head row's two nowrap labels made the
+     whole card 440 px wide in a 356 px stage, and its right side was cut off) */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 10px;
   height: 100%;
@@ -140,7 +143,7 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -166,7 +169,7 @@
 }
 .cl-tag {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--faint);
@@ -215,12 +218,14 @@
   border-radius: var(--radius) var(--radius) 0 0;
   background: var(--accent);
 }
+/* (the card's title: at 12 px it stays on one line with a tighter tracking) */
 .cl-side-k {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+  white-space: nowrap;
   color: var(--muted);
 }
 .cl-side-note {
@@ -262,7 +267,7 @@
   background: var(--face);
   color: var(--ink);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -957,7 +962,7 @@
 /* ---- the side card's wiring pictures */
 .cl-w-title {
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   fill: var(--ink);
 }
@@ -980,11 +985,11 @@
 }
 .cl-w-pin {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 .cl-w-pin-sub {
-  font-size: 9px;
+  font-size: 12px;
   font-weight: 500;
   opacity: 0.8;
 }
@@ -1086,7 +1091,7 @@
   height: auto;
 }
 .cl-use figcaption {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   text-align: center;
   color: var(--muted);
@@ -1150,7 +1155,7 @@
   gap: 8px;
   /* (three lines' room, so the card keeps one height whichever photo shows) */
   min-height: calc(3 * 1.4em);
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -1234,12 +1239,12 @@
 }
 .cl-m-axis {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   fill: var(--muted);
 }
 .cl-m-n {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   fill: var(--muted);
 }
@@ -1318,6 +1323,15 @@
 /* ---- a narrow stage (a phone, a narrow window): the card under the drawing; the drawing takes its height from its
    width (the full pass for small screens comes later) */
 @container (max-width: 640px) {
+  .cl-head {
+    flex-wrap: wrap;
+    gap: 2px 12px;
+  }
+  .cl-kicker,
+  .cl-tag,
+  .cl-side-k {
+    white-space: normal;
+  }
   .cl-main {
     grid-template-columns: minmax(0, 1fr);
   }

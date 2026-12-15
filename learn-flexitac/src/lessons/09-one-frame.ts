@@ -48,7 +48,6 @@ const BRISK = 1e-2;
 const PRESS = { sense: 6.4, drive: 20.6, amount: 1 }; // step 3's fingertip (0-based line indices, as Fig 1 feel mode)
 const PRESS2 = { sense: 3.2, drive: 9.4, amount: 1 }; // step 3's Show me: at real speed the finger moves
 const STRIP = { grid: false }; // the frame runner's strip form (the figure draws the map)
-const nb = (t: string) => t.replace(/ /g, "&nbsp;");
 const Q = { row: 1, col: 0 }; // quiz: sense line 2 (i = 1), drive line 1 (j = 0)
 const qByte = byteIndex(Q.row, Q.col) + 1;
 const Q_ROW = 6; // quiz: sense line i (0-based), from "Pick one crossing"
@@ -87,57 +86,64 @@ export const lesson: Lesson = {
   // src/state/store.ts migrateSteps.
   stepsAdded: [0, { keep: 2 }, { keep: 4 }, { merge: 1 }],
   overview: `
-<p>Two flat cables join the pad to the board of Lesson 2.5: the Bottom FPC's ${COLS} drive lines go to FPC2, next to the
+<p data-step="1">Two flat cables join the pad to the board of Lesson 2.5: the Bottom FPC's ${COLS} drive lines go to FPC2, next to the
 shift registers, and the Top FPC's ${ROWS} sense lines to FPC1, next to the multiplexer. Lesson 2.5 ended on the board's
 two paths; now they reach the pad. The sense line the board listens to glows teal on the pad, the drive line it powers
 glows pink, and each reading lands in one square of the map beside the pad. Taking turns like this, which Lesson 2.3
 began, is called <dfn>time-multiplexing</dfn>: a few wires shared by many crossings, one after another.</p>
 
-<p>The drive lines get Lesson 2.3's walking 1. The firmware puts a single 1 into U2, then clocks in 0s, and every rising
+<p data-step="2">The drive lines get Lesson 2.3's walking 1. The firmware puts a single 1 into U2, then clocks in 0s, and every rising
 edge on D3 moves the 1 one drive line along. Because D3 also latches, the outputs show the boxes one clock behind: the
 first clock puts the 1 into the first box, the second makes drive line 1 HIGH.</p>
 
-<p>The sense lines get Lesson 2.3's channel numbers on D4–D7, with one twist. They sit on channels ${MUX_OFFSET}–${LAST},
+<p data-step="2">The sense lines get Lesson 2.3's channel numbers on D4–D7, with one twist. They sit on channels ${MUX_OFFSET}–${LAST},
 so the firmware adds <code>MUX_CHANNEL_OFFSET = ${MUX_OFFSET}</code> to the sense line's number. It counts the sense lines
 from 0 (<code>i</code>), so sense line 1 is <code>i = 0</code>, channel ${MUX_OFFSET}. The enable pin E# (D8) stays LOW, which
 keeps the multiplexer on, apart from one short HIGH pulse at the start of every frame.</p>
 
-<p>The firmware's loop goes row by row. First it sends the two header bytes. Then, for each of the ${ROWS} sense lines, it
+<p data-step="2">The firmware's loop goes row by row. First it sends the two header bytes. Then, for each of the ${ROWS} sense lines, it
 points the multiplexer at that line, puts a single 1 into the shift registers and latches it (2 clocks). Now, ${COLS}
 times, it reads A0, shrinks the reading to one byte, sends it and moves the HIGH to the next drive line (1 clock). That
 is ${PER_ROW} clocks per sense line and ${TAXELS} readings per pass. Each pass makes one frame; then the loop starts again.</p>
 
-<p>Because the drive-line loop sits <i>inside</i> the sense-line loop, the bytes arrive as all ${COLS} drive lines of sense
+<p data-step="2">Because the drive-line loop sits <i>inside</i> the sense-line loop, the bytes arrive as all ${COLS} drive lines of sense
 line 1 (<code>i = 0</code>), then all ${COLS} of sense line 2 (<code>i = 1</code>), and so on. The firmware counts from 0, so
 sense line <i>n</i> is <code>i = n − 1</code> and drive line <i>m</i> is <code>j = m − 1</code>. The reading for the crossing
 <code>(i, j)</code> is always at <code>byte index = 2 + i × ${COLS} + j</code>. The 2 skips the header. The strip under the
 figure shows the frame in that order, <code>${HDR}</code> and then one block per sense line; click a block and the board
 goes to that crossing.</p>
 
-<p>USB serial delivers one endless stream of bytes with no gaps between frames. When the computer starts listening, it
+<p data-step="2">USB serial delivers one endless stream of bytes with no gaps between frames. When the computer starts listening, it
 lands somewhere in the middle of a frame. The <dfn>header</dfn> <code>${HDR}</code> (${HEADER.join(" and ")}) is a
 bookmark: the viewer searches for that pair, then takes the next ${TAXELS} bytes as one picture. It doesn't double-check,
 so two neighbouring readings of exactly ${HEADER[0]} then ${HEADER[1]} would fool it. That would need a sharp jump between
-neighbouring crossings, which is unusual.</p>
+neighbouring crossings, which is unusual. A frame also carries no checksum, no counter and no time stamp, so the computer
+numbers the frames and notes their time itself. The handbook's
+<a href="https://flexitac.github.io/doc/get-started/pyflexitac/#wire-protocol" target="_blank" rel="noopener">Wire protocol</a> lists these limits.</p>
 
-<p>Lesson 2.1's <code>analogRead()</code> takes about ${ARD_US} µs. At that pace the ${TAXELS} readings alone would take
+<p data-step="3">Lesson 2.1's <code>analogRead()</code> takes about ${ARD_US} µs. At that pace the ${TAXELS} readings alone would take
 about ${ARD_MS} ms, ${TIMES} as long as a ${FRAME_MS} ms frame. So the firmware speeds up the ADC. The ADC's clock is the
 Nano's ${CPU_HZ / 1e6} MHz divided by a number called the <dfn>prescaler</dfn>. Arduino's own code sets it to
 ${ARDUINO_PRESCALER}, and the firmware to ${PRESCALER}, for a ${ADC_CLOCK_HZ / 1e6} MHz ADC clock. One reading then takes about
-${READ_US} µs, and the ${TAXELS} take about ${READS_MS} ms of each ${FRAME_MS} ms frame.</p>
+${READ_US} µs, and the ${TAXELS} take about ${READS_MS} ms. Nothing waits: the loop starts the next frame at once, about
+${FRAME_HZ} times a second, and sending the bytes and switching the lines take most of the rest of the time. The speed has a
+price: at ${ADC_CLOCK_HZ / 1e6} MHz the ADC's last bits get noisy. That does not matter here, because the firmware keeps only
+the top 8 bits.</p>
 
-<p>The USB link has room to spare. ${FRAME_BYTES} bytes × ${FRAME_HZ} frames is ${BPS.toLocaleString("en-US")} bytes a
+<p data-step="3">The USB link has room to spare. ${FRAME_BYTES} bytes × ${FRAME_HZ} frames is ${BPS.toLocaleString("en-US")} bytes a
 second. Serial sends each byte as ${BITS_PER_BYTE} bits (a start bit, 8 data bits and a stop bit), so the link is about
 ${LINK_SHARE}% busy at ${BAUD.toLocaleString("en-US")} <dfn>baud</dfn>.</p>
 
-<p>Each taxel is read for only about ${READ_US} µs, once per frame. The first and last readings of a frame are a few
+<p data-step="3">Each taxel is read for only about ${READ_US} µs, once per frame. The first and last readings of a frame are a few
 milliseconds apart, so the picture isn't one single instant, like a phone camera's rolling shutter. A fingertip moves far
-less than a taxel in that time, so the frame works as a snapshot: ${ROWS + COLS} wires, ${TAXELS} taxels, one picture every
-${FRAME_MS} ms.</p>
+less than a taxel in that time, so the frame works as a snapshot: ${ROWS + COLS} wires, ${TAXELS} taxels, one picture about every
+${FRAME_MS} ms. One thing the picture hides: the crossings on one sense line share that line, so when many of them are
+pressed at once, each reads a little lower than it would alone.</p>
 
 <p>The hardware repo also has a ${repo16.rows}-row firmware that reads every mux channel: 2 + ${repo16.rows} × ${COLS} =
 ${REPO16_BYTES} bytes. The computer has to expect the same size as the board sends, or frames won't line up. That
-firmware sets <code>ROW_COUNT</code> to ${repo16.rows} and the offset to ${repo16.muxOffset}.</p>`,
+firmware sets <code>ROW_COUNT</code> to ${repo16.rows} and has no offset setting: it reads channels 0–${repo16.rows - 1}, so on this pad
+its first ${MUX_OFFSET} rows stay dark.</p>`,
   wiring: {
     intro: `What each Nano pin does during one frame, and where each byte of the ${FRAME_BYTES} comes from (counting bytes from 1). Lesson 2.5's Wiring tab has every connection on the board.`,
     rows: [
@@ -228,13 +234,13 @@ void loop() {
     { label: "Data rate", value: `${BPS.toLocaleString("en-US")} B/s`, src: "computed from firmware.frameBytes × system.frameRate", note: `About ${LINK_SHARE}% of the link with 8N1 serial (${BITS_PER_BYTE} bits a byte)` },
     fact("firmware.repo16.frameBytes", "16-row build", { note: `2 + ${repo16.rows} × ${COLS}; not the default` }),
   ],
-  // every step keeps its text to 3 lines in the text column at 1366-1440 px windows (the bar takes its longest step's
-  // height, the figure the rest), and every step shows the frame strip (one row height: a step change never resizes
-  // the figure)
+  // every step shows the frame strip (one row height: a step change never resizes the figure)
   steps: [
     {
       title: "Plug in the pad",
-      text: `Two flat cables join the pad to the board: its ${COLS} drive lines to FPC2, by the shift registers, and its ${ROWS} sense lines to FPC1, by the multiplexer. <b>Show&nbsp;me</b> plugs it in; then <span class="only-mouse">hover</span><span class="only-touch">tap</span> a cable to light its lines.`,
+      try: `Press Show me to plug the pad in, then <span class="only-mouse">hover</span><span class="only-touch">tap</span> a cable to light its lines.`,
+      note: `Two flat cables join the pad to the board: its ${COLS} drive lines go to FPC2, by the shift registers, and its ${ROWS} sense lines to FPC1, by the multiplexer.`,
+      keep: `${ROWS + COLS} wires are enough to reach ${TAXELS} crossings.`,
       // the lesson opens here (figure.initial is this pose: the board alone, the Nano up), as the lessons before it
       // open on their first step; Show me plays the plug-in
       start: true,
@@ -243,7 +249,9 @@ void loop() {
     },
     {
       title: "Scan one frame",
-      text: `The multiplexer listens to one sense line (teal) while a HIGH walks the drive lines (pink): one crossing at a time. ${HDR} + ${TAXELS} readings = ${FRAME_BYTES} bytes, the first is byte 3. <b>Show&nbsp;me</b> the last, ${nb(`byte ${FRAME_BYTES}`)}.`,
+      try: `Watch one sense line stay lit while the HIGH walks the drive lines. Then press Show me for the last byte.`,
+      note: `The board reads one crossing at a time: it holds one sense line and walks a HIGH along all ${COLS} drive lines, then moves to the next. A <dfn>frame</dfn> is two <dfn>header bytes</dfn>, ${HDR}, then ${TAXELS} readings, each cut to 0–255: ${FRAME_BYTES} bytes.`,
+      keep: `The order never changes, so every byte belongs to one known crossing.`,
       // (shows are never replayed on a dot jump: the pad goes in here too; a pad already in stays in)
       act: [{ name: "connect", arg: true }, { name: "play", arg: SLOW }],
       // the scan runs on to sense line 12 × drive line 32 and stops there, the map full
@@ -251,8 +259,10 @@ void loop() {
       widgetView: STRIP,
     },
     {
-      title: "Press it",
-      text: `A fingertip squeezes about a dozen crossings. At 1/100× a frame takes one second: their squares light up as the scan reaches them. <b>Show&nbsp;me</b> real speed: ${FRAME_HZ} frames a second, one live picture.`,
+      title: "Watch a press",
+      try: `Guess which squares light first, then press Show me to see real speed.`,
+      note: `A fingertip squeezes about a dozen crossings. Slowed to 1/100, a frame takes a second and their squares light as the scan reaches them. At real speed there are about ${FRAME_HZ} frames a second, far faster than a finger moves, so it reads as one live picture.`,
+      keep: `The scan is not one instant, but it is fast enough to act as a snapshot.`,
       act: [{ name: "press", arg: PRESS }, { name: "play", arg: BRISK }],
       // real speed, then the finger moves and the map follows at once
       show: [{ name: "speed", arg: 1 }, { name: "press", arg: PRESS2, at: 3000 }],
@@ -261,9 +271,15 @@ void loop() {
   ],
   // (saved answers are kept by question index: the last two came from "Pick one crossing" with their saved answers,
   // src/state/store.ts migrateIds)
+  goal: `How the board turns ${TAXELS} crossings into one frame of bytes, about ${FRAME_HZ} times a second.`,
+  check: [
+    { q: 1, step: 1, whyNot: `The bytes arrive as one endless stream with no gaps. How could the computer tell where a picture starts?` },
+    { q: 3, step: 2, whyNot: `Compare the time one whole frame takes with the time a finger takes to move. Step 3 shows both speeds.` },
+    { q: 0, step: 1, whyNot: `A frame starts with 2 header bytes, then ${COLS} bytes for each sense line in turn. Count from byte 1; the answer that is one too small counts from 0.` },
+  ],
   quiz: [
     {
-      q: `Counting bytes from 1, which byte of the frame holds sense line ${Q.row + 1} (i = ${Q.row}), drive line ${Q.col + 1} (j = ${Q.col})?`,
+      q: `Counting bytes from 1, which byte of the frame holds sense line ${Q.row + 1}, drive line ${Q.col + 1}?`,
       choices: [`byte ${qByte - 2}`, `byte ${qByte - 1}`, `byte ${qByte}`, `byte ${qByte + COLS - 1}`],
       answer: 2,
       why: `index = 2 + ${Q.row} × ${COLS} + ${Q.col} = ${qByte - 1}, and index ${qByte - 1} counted from 0 is byte ${qByte} counted from 1.`,

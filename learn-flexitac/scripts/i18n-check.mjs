@@ -197,9 +197,22 @@ function lessonTexts(L, Z) {
     add(`specs[${i}].value${hint}`, s.value, Z.specs[i].value);
     add(`specs[${i}].note${hint}`, s.note, Z.specs[i].note);
   });
+  // (the companion's words, src/ui/companion.ts: a missing Chinese one does not show the English, it shows nothing, or
+  // the step's Chinese text for the note; so each is counted against "" and not against the English)
+  const cp = (path, en, zh) => en !== undefined && add(path, en, zh ?? "");
+  cp("goal", L.goal, Z.goal);
   (L.steps ?? []).forEach((s, i) => {
     add(`steps[${i}].title`, s.title, Z.steps[i].title);
-    add(`steps[${i}].text`, s.text, Z.steps[i].text);
+    if (s.text !== undefined) add(`steps[${i}].text`, s.text, Z.steps[i].text);
+    cp(`steps[${i}].try`, s.try, Z.steps[i].try);
+    cp(`steps[${i}].note`, s.note, Z.steps[i].note);
+    cp(`steps[${i}].keep`, s.keep, Z.steps[i].keep);
+  });
+  (L.check ?? []).forEach((c, i) => cp(`check[${i}].whyNot`, c.whyNot, Z.check?.[i]?.whyNot));
+  (L.walk ?? []).forEach((w, i) => {
+    add(`walk[${i}].title`, w.title, Z.walk[i].title);
+    add(`walk[${i}].note`, w.note, Z.walk[i].note);
+    cp(`walk[${i}].keep`, w.keep, Z.walk[i].keep);
   });
   (L.quiz ?? []).forEach((q, i) => {
     add(`quiz[${i}].q`, q.q, Z.quiz[i].q);

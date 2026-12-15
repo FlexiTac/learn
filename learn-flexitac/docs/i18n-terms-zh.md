@@ -41,9 +41,14 @@ the reader as “你”. Say what a thing *does* before you name it, as the Engl
 | chapter | 章节 | |
 | Step 2 of 4 | 第 2 步，共 4 步 | |
 | Fig 1 | 图 1 | |
-| Overview / Parts / Wiring / Code / Specs | 概览 / 零件 / 接线 / 代码 / 参数 | lesson tabs |
+| Parts / Wiring / Code / Specs | 零件 / 接线 / 代码 / 参数 | the lesson's doors (reference), right of its title |
 | Show me / Next step / Done | 演示一下 / 下一步 / 完成 | steps bar |
-| Check yourself | 自我检测 | quiz |
+| Whole lesson (door) | 整课讲义 | the article in the companion's place; "Read more" / "Show less": 继续阅读 / 收起 |
+| Look again at step k / Back to step k | 回到第 k 步 | the Check's wrong-answer button, and the foot of a door |
+| Check yourself | 自我检测 | the lesson's Check: the companion's foot and the steps bar's check dot. "More questions": 更多题目 |
+| top part / bottom part (Lesson 1.4's two laminated pieces) | 上层片 / 下层片 | not 上半部分 / 下半部分, which reads as the upper half of one thing (2026-12-14) |
+| the board listens to / reads a line | 读（一条感应线） | not 监听 / 听: it measures a voltage. A computer on a serial stream may still 监听 |
+| Hint (a bench's button, and the steps bar's when it holds a step) | 提示 | one name on the bench and on the bar |
 | Try it yourself | 动手试试 | code card |
 | Run | 运行 | |
 | Details › | 详情 › | figure labels |

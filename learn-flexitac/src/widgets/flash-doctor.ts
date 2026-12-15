@@ -211,7 +211,7 @@ const SCENARIOS: Scenario[] = [
     sim: () => simulate(GOOD, "flat0"),
     out: (s) => [statLine(10, FRAME_HZ, s!.rawRest, 0), statLine(20, FRAME_HZ, s!.rawMax, 0), tx("# pressing changes nothing", "# 按压没有任何变化")],
     cause: "Frames arrive, so the firmware and the baud rate are fine. A flat 0 means no current reaches A0: PyFlexiTac's README calls this a <b>wiring issue, not a flashing issue</b>. Likely spots: a flat cable not fully seated, inserted upside down, or the pad's gold fingers not pushed into the connector.",
-    fix: "Unplug the USB. Reseat both flat cables and both pad tails, contacts facing the connector's contacts, latches closed. Then try again; reflashing will not help.",
+    fix: "Unplug the USB. Reseat both flat cables and both pad tails, contacts facing the connector's contacts, latches closed. Then try again. If that does not help, flash the firmware again, and then try another board.",
     tag: "inferred",
   },
   {
@@ -299,7 +299,7 @@ const SCENARIOS_ZH: Record<string, { title: string; cause: string; fix: string }
   flat0: {
     title: "每个字节都是 0",
     cause: "有帧到达，说明固件和波特率都没问题。全是 0 意味着没有电流到达 A0：PyFlexiTac 的 README 把这称为<b>接线问题，而不是烧录问题</b>。可能的位置：排线没有插到底、插反了，或者传感垫的金手指没有推进连接器。",
-    fix: "拔掉 USB。重新插好两条排线和传感垫的两条尾线，触点对着连接器的触点，扣好卡扣。然后再试；重新烧录没有用。",
+    fix: "拔掉 USB。重新插好两条排线和传感垫的两条尾线，触点对着连接器的触点，扣好卡扣。然后再试。还不行的话，重新烧录固件，再换一块读取板试。",
   },
   flat255: {
     title: "每个字节都是 255",

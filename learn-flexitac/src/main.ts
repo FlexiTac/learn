@@ -2,6 +2,7 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/lesson.css";
+import "./styles/companion.css";
 import "./styles/pages.css";
 import "./styles/explore.css";
 import "./styles/demo.css";

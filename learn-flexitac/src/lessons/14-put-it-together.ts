@@ -38,7 +38,9 @@ export const lesson: Lesson = {
   steps: [
     {
       title: "Put it together",
-      text: "Drag the parts together in the order the bar under the bench shows, from the two FPCs to the Nano. Not sure what comes next? Press <b>Hint</b>. Step 2 opens once the sensor is put together.",
+      try: `Drag the parts together in the order of the bar under the bench. Hint shows the next move.`,
+      note: `Each FPC gets a clear, stiff back. The Velostat lies on the bottom part and the top part turns face down onto it, so both copper faces touch the Velostat. Then come the tails, two cables and the Nano. Next step opens once everything is in.`,
+      keep: `Copper faces the Velostat; drive lines and sense lines each get a cable of their own.`,
       start: true,
       // (2026-12-13, user: "Next step" went straight to the test, so nobody put the sensor together. The bench holds
       // the lesson here until everything is in: WidgetCtx.hold, src/ui/steps.ts)
@@ -46,61 +48,85 @@ export const lesson: Lesson = {
     },
     {
       title: "Test it",
-      text: `The pad is plugged in and sends ${FRAME_HZ} frames a second. Press it in the lab and follow your press through the viewer's five steps, from raw bytes to the heatmap.`,
+      try: `Hands off the pad: pick Raw byte, then Baseline, and read the numbers at rest.`,
+      note: `The pad is plugged in and sends ${FRAME_HZ} frames (whole pictures) a second. Untouched, no crossing reads 0, and each rests at a value of its own. So the viewer first records every taxel's resting value, its <dfn>baseline</dfn>, and then shows only the rise above it.`,
+      keep: `An untouched pad is not zero; the viewer subtracts each taxel's own resting value.`,
+      stage: "heatmap-lab",
+    },
+    // 2026-12-14 (audit V-s1b-02, V-s1b-01): the lab's second half was one 31-word step, and what it is for (the
+    // baseline, "where, not how hard", the threshold, a bad calibration) was only in the article. Two more steps on the
+    // same picture carry it on the path, each with something to predict and try.
+    {
+      title: "Where, not how hard",
+      try: `Guess first, then drag on the heatmap with Press low, then high: does the brightest colour change?`,
+      note: `The bytes do rise with pressure. But the viewer divides every frame by its strongest taxel, so the brightest spot is always full yellow. A firmer press shows as a wider, fuller patch, not as a brighter one.`,
+      keep: `The heatmap shows where you press and in what shape, not how hard.`,
+      stage: "heatmap-lab",
+    },
+    {
+      title: "Break it on purpose",
+      try: `With no finger on the pad, set Threshold to 0. Then press Recalibrate while you are pressing.`,
+      note: `The <dfn>threshold</dfn> throws away the small wobbles of electrical noise; without it, noise fills the whole picture. And a baseline recorded under a finger hides that finger: the spot reads low once you let go.`,
+      keep: `Readings are relative to rest, not newtons. Calibrate with your hands off.`,
       stage: "heatmap-lab",
     },
   ],
   overview: `
 ${h3("Put it together")}
-<p>Lesson 1.3 built a pad by hand from photos. Here you put one together yourself, part by part, on a bench in 3D: the
+<p data-step="1">Lesson 1.3 built a pad by hand from photos. Here you put one together yourself, part by part, on a bench in 3D: the
 two FPCs, two lamination sheets, a square of Velostat, two extenders, two flat cables, the reading board and its
 Arduino Nano. Each move is one you would make at a real desk, in the same order. The bar under the bench shows that
 order, and the view moves on to each part of the bench as you get to it.</p>
-<p>First each FPC goes onto a lamination sheet, copper side up. The sheet is clear film, sticky on one side, and it gives
+<p data-step="1">First each FPC goes onto a lamination sheet, copper side up. The sheet is clear film, sticky on one side, and it gives
 the thin circuit a flat, stiff back. The top FPC carries the ${ROWS} sense lines and the bottom FPC the ${COLS} drive
 lines, so the two laminated pieces are the top part and the bottom part.</p>
-<p>The Velostat goes on the bottom part, over its electrodes. Then the top part turns face down onto it, so its copper
+<p data-step="1">The Velostat goes on the bottom part, over its electrodes. Then the top part turns face down onto it, so its copper
 meets the Velostat and its lines cross the bottom part's at right angles. Every place where two lines cross is a touch
 spot, ${TAXELS} in all, and that is the pad. Lesson 1.3 then seals the edges with polyimide tape so the layers cannot
 slide; this bench leaves the tape out.</p>
-<p>Each FPC ends in a tail of gold fingers. The bottom tail has ${COLS} and takes the 32-pin extender, a tiny board
+<p data-step="1">Each FPC ends in a tail of gold fingers. The bottom tail has ${COLS} and takes the 32-pin extender, a tiny board
 with a socket on each side. The top tail has ${ROWS}, and its extender is the 16-pin one, with four positions left
 empty. On the real pad both tails leave the same corner, so the top tail is lifted over the wide extender to reach its
 own; the bench draws it that way.</p>
-<p>A flat flexible cable (FFC) goes into the free side of each extender, and its other end into the reading board. The
+<p data-step="1">A flat flexible cable (FFC) goes into the free side of each extender, and its other end into the reading board. The
 16-pin cable carries the sense lines to
 FPC1, which leads to the multiplexer. The 32-pin cable carries the drive lines to FPC2, which leads to the four shift
 registers (Lessons 2.3 and 2.5 take those chips apart). Last, the Nano goes into the board's two rows of sockets, its
 USB port toward you.</p>
-<p>The bench will not let parts go together the wrong way. An extender that does not fit its tail, a cable in the wrong
+<p data-step="1">The bench will not let parts go together the wrong way. An extender that does not fit its tail, a cable in the wrong
 socket or the top part closed before the Velostat is in are refused, with the reason. When you do not know what comes
 next, the Hint shows the next single move, and its "Do this step" makes that one move for you. Once everything is in,
 the Nano's power light comes on, and step 2 tests the pad.</p>
 ${h3("Test it")}
-<p>Plugged into a computer, the board sends a stream of bytes. The viewer program on your computer (the hardware repo's
-<code>fast_32_16.py</code>, ported line for line into this page) first finds the <dfn>header bytes</dfn>
-<code>AA 55</code> in the stream. The ${TAXELS} bytes after them are one <dfn>frame</dfn>. Then it does five things to every frame.</p>
-<p><b>1 · Raw bytes.</b> Each byte (0–255) says how much voltage came back through one crossing. An untouched
+<p data-step="2">Plugged into a computer, the board sends a stream of bytes. The viewer program on your computer (the hardware repo's
+<code>fast_32_16.py</code>; its steps run in this page, set to the 12-row frame that PyFlexiTac's firmware sends, while
+the original script reads 16-row, 512-byte frames) first finds the <dfn>header bytes</dfn> <code>AA 55</code> in the
+stream. Those two bytes and the ${TAXELS} readings after them are one <dfn>frame</dfn>, ${FRAME_BYTES} bytes. Then it does
+five things to every frame: it takes the raw bytes, subtracts a baseline, keeps only real contact, normalises, and
+smooths and colours the picture.</p>
+<p data-step="2">It starts from the raw bytes. Each byte (0–255) is the voltage that came back through one crossing, as the Nano read it:
+press harder, the resistance falls and the byte rises. An untouched
 crossing still lets a little current through, so it reads a small number, not zero. Real pads rest at roughly 10–40.</p>
-<p><b>2 · Baseline.</b> Every crossing rests at a slightly different value. So when the viewer starts, it records the
+<p data-step="2">Every crossing rests at a slightly different value. So when the viewer starts, it records the
 first ${INIT_FRAMES} frames and keeps, for each taxel, the <dfn title="the middle value after sorting">median</dfn>:
 sort the ${INIT_FRAMES} readings and take the middle one. A median ignores the odd spike that an average would let in.
 This per-taxel resting value is the <dfn>baseline</dfn>. <b>Don't touch the pad while it calibrates</b>, or your
 finger becomes part of "resting".</p>
-<p><b>3 · Contact.</b> For every taxel: <code>raw − baseline − ${THRESHOLD}</code>, then kept between 0 and 100. The
-<dfn>threshold</dfn> (${THRESHOLD} counts) throws away small wobbles from electrical noise, so only a real press survives.</p>
-<p><b>4 · Normalise.</b> To <dfn title="rescale so the values run from 0 to 1">normalise</dfn> means to rescale
+<p data-step="4">For every taxel the viewer then takes <code>raw − baseline − ${THRESHOLD}</code> and keeps the result between 0 and 100. The
+<dfn>threshold</dfn> (${THRESHOLD} counts) throws away small wobbles from electrical noise, so only a real press survives. These are the numbers of the hardware
+repo's viewer; PyFlexiTac's <code>flexitac-heatmap</code> does the same steps with a threshold of 25.</p>
+<p data-step="3">To <dfn title="rescale so the values run from 0 to 1">normalise</dfn> means to rescale
 the values to run from 0 to 1. The viewer divides the whole frame by its strongest value (the <i>peak</i>). If even the
 peak is below the threshold, nothing is really touching, so it divides by ${NOISE_SCALE} instead to keep the leftovers dim.
 One surprise: because of this step, a light press and a hard press both reach full brightness.
 <b>The heatmap shows <i>where</i> you press, not how hard.</b></p>
-<p><b>5 · Smooth and colour.</b> Each new picture is blended with the previous one:
+<p data-step="3">Last, each new picture is blended with the previous one:
 <code>shown = ${ALPHA} × new + ${(1 - ALPHA).toFixed(1)} × previous</code>. This is an
 <dfn title="exponential moving average">exponential moving average (EMA)</dfn>; the weight ${ALPHA} is called
 <i>alpha</i>. Smaller alpha means a calmer but slower picture. Finally each value 0–1 gets a colour from the
 <dfn>viridis</dfn> colour map, dark purple through teal to yellow, which stays readable for colour-blind viewers
 and in greyscale.</p>
-<p class="aside">Try it: set <b>Threshold</b> to 0 and lift your finger, and the noise lights up the whole pad. Then
+<p data-step="4" class="aside">Try it: set <b>Threshold</b> to 0 and lift your finger, and the noise lights up the whole pad. Then
 hold a press and click <b>Recalibrate</b>: after you let go, that spot goes dead. The lab is
 <span class="badge badge-illustrative">illustrative</span>: the press strength and noise are made-up knobs, but every
 step after the bytes is the real viewer code.</p>
@@ -176,6 +202,12 @@ def show(raw, prev):
     fact("host.alpha", "Smoothing alpha (EMA)"),
     fact("host.colormap", "Colour map"),
     fact("host.restingBytes", "Typical resting bytes", { value: (v) => `${v[0]}–${v[1]}`, note: "PyFlexiTac's docstring; the lab rests near 12" }),
+  ],
+  goal: `Put a FlexiTac together part by part, then see how the viewer turns its raw bytes into a heatmap.`,
+  check: [
+    { q: 3, step: 1, whyNot: `Look at Raw byte with your hands off: do all the crossings rest at the same number?` },
+    { q: 4, step: 2, whyNot: `The viewer divides each frame by its strongest taxel. What does that do to the brightest spot, however hard you press?` },
+    { q: 5, step: 3, whyNot: `The baseline is whatever the pad read while the viewer started. What did that spot read then, and what is taken away from it ever after?` },
   ],
   quiz: [
     {

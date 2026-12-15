@@ -20,7 +20,7 @@ const HOLES = num("board.headerHoles");
 const TRACE = "0.254";
 const GAP = "0.152";
 const INFERRED = `<span class="badge badge-inferred" title="指南的照片里 Nano 插在排母上，但没有讲怎么装">推断</span>`;
-const EXTERNAL = `<span class="badge badge-external" title="EasyEDA 的做法，来自它自己的文档（链接见“规格”）">外部</span>`;
+const EXTERNAL = `<span class="badge badge-external" title="EasyEDA 的做法，来自它自己的文档（链接见“参数”）">外部</span>`;
 
 export const zh: LessonZh = {
   id: "meet-the-board",
@@ -33,7 +33,7 @@ export const zh: LessonZh = {
     { title: `${ORDER.boards} 块 ${usd(ORDER_TOTAL)}`, text: "工厂做好电路板，并焊好零件" },
   ],
   overview: `
-<p>读取板（reading board）是一块小小的<dfn data-term="pcb">PCB（印制电路板）</dfn>：一块硬板，板上的铜线把焊在上面的零件连起来。要是像第 2.1 课那样在面包板上搭同样的电路，得用几十根跳线，光是传感垫的线就要 ${LINES} 根。</p>
+<p>读取板（reading board）是一块小小的<dfn data-term="pcb">PCB（印制电路板）</dfn>：一块硬板，板上的铜线把焊在上面的零件连起来。要是像第 2.1 课那样在面包板上搭同样的电路，得用几十根跳线，光是传感垫的线就要 ${LINES} 根。这一课讲的是 32 × 16 读取板的 1.0 版，也就是硬件仓库里公开了设计文件的那一版。</p>
 
 <p>板上的零件你都见过，每个零件都有一个简短的名字，图纸上用的就是它。第 2.1 课的 Nano 是 U1。R1 是一个 ${KOHM} 的电阻，作用和那一课里的一样：把电阻的变化变成 A0 上的电压。第 2.3 课的四片移位寄存器（shift register）是 U2 到 U5，多路选择器（multiplexer，简称 mux）是 U6。两个排线座子是 FPC1 和 FPC2：FPC1 接顶层 FPC 的 ${ROWS} 条感应线（sense line），FPC2 接底层 FPC 的 ${COLS} 条驱动线（drive line）。</p>
 
@@ -47,9 +47,9 @@ export const zh: LessonZh = {
 
 <p>要让工厂把它做出来，EasyEDA 会导出三种文件。<dfn data-term="gerber">Gerber 文件</dfn>每一层一张图：铜层、外形、钻孔，还有<dfn data-term="solder-mask">阻焊层（solder mask）</dfn>和<dfn data-term="silkscreen">丝印（silkscreen）</dfn>。阻焊层就是板上那层绿色的漆，丝印是板上白色的字。<dfn data-term="bom">BOM（物料清单）</dfn>列出 5 种零件，<dfn data-term="pick-and-place">坐标文件（pick-and-place）</dfn>写着 8 个小零件各自的位置和角度。JLCPCB（嘉立创）这样的工厂会把板子做出来，再把零件焊上去，这叫贴片，做好的板叫 <dfn data-term="pcba">PCBA（贴片成品板）</dfn>。</p>
 
-<p>${ORDER.boards} 块板一共 ${usd(ORDER_TOTAL)}（不含运费）：做板 ${usd(ORDER.pcb)}，贴片 ${usd(ORDER.pcba)}。贴片费里大部分是每张订单只收一次的：开机费 ${usd(ORDER.setup)}，还有四种不常用零件的扩展库费 ${usd(ORDER.extended)}。所以订得越多，每块板越便宜。板子大约一周送到。</p>
+<p>${ORDER.boards} 块板一共 ${usd(ORDER_TOTAL)}（不含运费）：做板 ${usd(ORDER.pcb)}，贴片 ${usd(ORDER.pcba)}。贴片费里大部分是每张订单只收一次的：准备费 ${usd(ORDER.setup)}，还有四种不常备零件的加收费 ${usd(ORDER.extended)}。所以订得越多，每块板越便宜。板子大约一周送到。</p>
 
-<p>Nano 不在这张订单里，要你自己装：在板上留给 Nano 的 ${HOLES} 个孔里焊上两条 15 针的排母 ${INFERRED}，再把 Nano 插进去；也可以把 Nano 直接焊上。然后烧录（flash）固件（firmware），第 1.3 课会一步步带你做。想做一块一样的板，硬件指南里有它的 Gerber 文件、BOM 和坐标文件，用它们下单就行。</p>
+<p>Nano 不在这张订单里，要你自己装：在板上留给 Nano 的 ${HOLES} 个孔里焊上两条 15 针的排母 ${INFERRED}，再把 Nano 插进去；也可以把 Nano 直接焊上。然后烧录（flash）固件（firmware），第 1.3 课已经带你做过。想做一块一样的板，硬件指南里有它的 Gerber 文件、BOM 和坐标文件，用它们下单就行。</p>
 
 <p>把这些零件连起来，就是两条通路。驱动通路给一条驱动线通电：D2 和 D3，然后是 U2–U5，再经过 FPC2 到传感垫。感应通路听一条感应线：从传感垫经过 FPC1、U6 到 A0，再加上 R1。读数属于两条线相交的那一个交叉点。第 2.6 课会讲读取板怎样走遍全部 ${TAXELS} 个交叉点，每秒 ${FRAME_HZ} 次。</p>`,
   wiring: {
@@ -111,24 +111,40 @@ export const zh: LessonZh = {
   steps: [
     {
       title: "一块板，全是认识的零件",
-      text: `板上的这些零件，你在第 2.1、2.3 和 2.4 课都见过：Nano、R1、两种芯片和两个排线座子。<span class="only-mouse">点击</span><span class="only-touch">轻点</span>读取板，抬起 Nano，看看每个零件的名字。`,
+      try: `点“演示一下”，或者<span class="only-mouse">点击</span><span class="only-touch">轻点</span>板子把 Nano 抬起来，看每个零件叫什么。`,
+      note: `这里的每个零件你都见过：2.1 课的 Nano 和 R1，2.3 课的 ${CHIPS} 片移位寄存器和一片多路选择器，还有 2.4 课的两个排线座子。`,
+      keep: `这块板，就是把 2.1 到 2.4 课的东西焊在了一起。`,
     },
     {
       title: "画原理图",
-      text: `原理图只说明哪个引脚接哪个引脚，不管零件摆在哪里。从 D2、D3 出发，找到串成一串的四片移位寄存器。<span class="only-mouse">点击</span><span class="only-touch">轻点</span>一个零件看它的连线，也可以打开原版图纸。`,
+      try: `<span class="only-mouse">点击</span><span class="only-touch">轻点</span>一片移位寄存器，让它的连线亮起来；再切到原版图纸看全图。`,
+      note: `<dfn data-term="schematic">原理图（schematic）</dfn>只说明哪个引脚接哪个引脚，不管零件摆在哪里。顺着 D2 和 D3 看：两个 Nano 引脚接到串成一串的 ${CHIPS} 片移位寄存器，由它们驱动全部 ${COLS} 条驱动线。`,
+      keep: `两个引脚加一串芯片，干了 ${COLS} 根线的活。`,
     },
     {
       title: "摆零件、走铜线",
-      text: `这是真实的板子，${SIZE} mm，正反两面都有走线。亮着的是时钟线，它经过过孔走到另一面。按<b>布线之前</b>，看看这些走线是沿着哪些细线画出来的。`,
+      try: `点“布线之前”，看看这些走线是沿着哪些细线画出来的。`,
+      note: `<dfn data-term="pcb-layout">版图（PCB layout）</dfn>是真实大小的板子，${SIZE} mm，每个零件都在自己的位置上。铜线叫<dfn data-term="trace">走线（trace）</dfn>，正反两面都有；一条走线要跨过另一条时，就穿过一个镀铜的小孔到另一面，这个孔叫<dfn data-term="via">过孔（via）</dfn>。这块板上有 ${VIAS} 个。`,
+      keep: `原理图说的是谁和谁相连，版图说的是线往哪里走。`,
     },
     {
       title: "交给工厂",
-      text: `EasyEDA 导出 Gerber 文件、BOM 和坐标文件。工厂做了 ${ORDER.boards} 块板并焊好零件，共 ${usd(ORDER_TOTAL)}（不含运费），大约一周。Nano 由你自己装上并烧录（第 1.3 课）。`,
+      try: `看看工厂需要的三种文件。`,
+      note: `EasyEDA 是在浏览器里用的画板软件，它导出每一层的图纸、一份零件清单和一份贴片坐标文件。工厂做了 ${ORDER.boards} 块板并焊好零件，共 ${usd(ORDER_TOTAL)}，大约一周。Nano 由你自己装上（1.3 课）。`,
+      keep: `这笔钱大部分是每张订单收一次，不是每块板收一次。`,
     },
     {
       title: "两条通路",
-      text: `移位寄存器给一条驱动线通电（粉色），多路选择器把一条感应线接到 A0（青绿色）。两条线在传感垫上的一个交叉点相遇，第 2.6 课会把传感垫插上。`,
+      try: `顺着粉色的驱动通路和青绿色的感应通路，看它们在哪里相遇。`,
+      note: `移位寄存器给一条驱动线通电，多路选择器把一条感应线接到 A0。每一个读数都是 2.1 课的<dfn data-term="voltage-divider">分压电路</dfn>：上面是被选中的交叉点，下面是 R1，把电流变成电压。`,
+      keep: `一条驱动线加一条感应线，选出一个交叉点。`,
     },
+  ],
+  goal: `读取板怎样从一张电路图，变成铜线，再变成工厂做出来的五块板。`,
+  check: [
+    { whyNot: `这几片芯片是串起来的，位从一片传到下一片。回到第 2 步，看这一串一共接了几个 Nano 引脚。` },
+    { whyNot: `给线通电是移位寄存器的活。在第 5 步里顺着通到 A0 的那条通路看：是什么在选线？` },
+    { whyNot: `双层板的铜线可以走任意一面。第 3 步演示了一条走线怎样从一面到另一面。` },
   ],
   quiz: [
     {

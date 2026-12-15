@@ -1,45 +1,38 @@
-// Lesson page: stage (figure / widget / media) + guided steps, right panel with tabs, "Try it yourself" (off for now:
-// SHOW_CODE_CARD; the Code tab shows the code instead). The lesson strip under it was removed on 2026-11-15 (user: its
-// cards drew learners off to other lessons before they found the steps); the steps bar's last step leads on instead
-// ("Next lesson"), and a lesson without steps has the same button at the end of its overview.
+// Lesson page: a head row (the lesson's number, title and goal, and the doors to its reference), then the stage (figure /
+// widget / media) with the guided steps' bar under it, and beside it the companion (src/ui/companion.ts): the right
+// card, which follows the step on show, holds the lesson's Check, and gives its place to the whole article or a
+// reference table when a door is opened. Before 2026-12-14 the right card was a panel with tabs whose Overview held the
+// title, the article and the quiz, painted once (the audit of that month: docs and report in audit-2026-12-14/).
+// "Try it yourself" is off for now (SHOW_CODE_CARD; the Code door shows the code instead). The lesson strip under the
+// page was removed on 2026-11-15 (user: its cards drew learners off to other lessons before they found the steps); the
+// steps bar's last step leads on instead ("Next lesson").
 // A language switch (src/i18n) repaints the words in place and keeps the rest: the guided step on show and the figure's
-// pose (the figure gets setLang: a live act, never a reload unless it cannot switch live), the widget (ctx.onLang), the
-// open tab, the code card's values and output, an open detail window. Only the panel's text and the steps bar's words
-// are drawn again.
+// pose (the figure gets setLang: a live act, never a reload unless it cannot switch live), the widget (ctx.onLang), what
+// the companion shows (the step, an open fold, the question), the code card's values and output, an open detail window.
 import { FigureHost, type FigureMode, type FigureStatus } from "../figure/FigureHost";
 import { lang, loc, onLang, t } from "../i18n";
 import { FLAT_QUERY, WIDE_QUERY } from "../state/layout";
 import { onTheme, reducedMotion, theme } from "../state/theme";
-import { load, update } from "../state/store";
 import type { CodeSample, DemoId, Lesson, LessonCtx, StageId, WidgetInstance } from "../types";
 import { loadWidget } from "../widgets";
 import { badge, sourceChips, specRows } from "../ui/bits";
 import { codeCard, type CodeCard } from "../ui/codecard";
-import { enhanceDfns } from "../ui/dfn";
+import { companion, type Companion, type RefId } from "../ui/companion";
 import { esc, h } from "../ui/dom";
 import { fill, highlight } from "../ui/highlight";
 import { icon } from "../ui/icons";
 import { demoHost, whenReady, type DemoHost } from "../ui/demo";
 import { detailsWindow } from "../ui/details";
 import { lc } from "../ui/lessoncolor";
-import { quiz } from "../ui/quiz";
-import { nextLessonButton, openingStep, stepsBar, type StepsBar } from "../ui/steps";
+import { openingStep, stepsBar, type StepsBar } from "../ui/steps";
 import { stageCard, type StageCard } from "../ui/stagecard";
-import { lessonNo } from "../lessons";
 
 // The "Try it yourself" code card and its fold: removed from every lesson by the user on 2026-11-12 (true brings them back).
 const SHOW_CODE_CARD = false;
 
-type TabId = "overview" | "parts" | "wiring" | "code" | "specs";
-const TABS: { id: TabId; label: "tab.overview" | "tab.parts" | "tab.wiring" | "tab.code" | "tab.specs" }[] = [
-  { id: "overview", label: "tab.overview" },
-  { id: "parts", label: "tab.parts" },
-  { id: "wiring", label: "tab.wiring" },
-  { id: "code", label: "tab.code" },
-  { id: "specs", label: "tab.specs" },
-];
+type TableId = Exclude<RefId, "lesson">;
 
-/** The Code tab's own copy of the lesson's code (while the code card is away): highlighted, read only, each {{param}}
+/** The Code door's own copy of the lesson's code (while the code card is away): highlighted, read only, each {{param}}
  *  at its default value, under the code's caption. */
 function codeBlock(code: CodeSample): string {
   const plain: CodeSample = { ...code, source: fill(code, {}), params: [] };
@@ -280,7 +273,20 @@ export function renderLesson(outlet: HTMLElement, lesson: Lesson): () => void {
         if (!view.isConnected) return;
         slot.innerHTML = "";
         if (lesson.widgetCard && !lesson.figure) card = stageCard(slot, lesson.widget!);
-        widget = mount(card ? card.body : slot, { lesson, figure, theme, onTheme: ctx.onTheme, reducedMotion, lang, onLang: ctx.onLang, nextStep: (lesson.steps?.length ?? 0) > 1 ? () => bar?.next() : undefined, hold: lesson.steps?.length ? (why) => bar?.hold(why) : undefined });
+        widget = mount(card ? card.body : slot, {
+          lesson,
+          figure,
+          theme,
+          onTheme: ctx.onTheme,
+          reducedMotion,
+          lang,
+          onLang: ctx.onLang,
+          nextStep: (lesson.steps?.length ?? 0) > 1 ? () => bar?.next() : undefined,
+          hold: lesson.steps?.length ? (why) => bar?.hold(why) : undefined,
+          // a widget with stops of its own (Lesson.walk): the companion opens the same row, and holds the Check
+          walkAt: lesson.walk?.length ? (k) => comp?.show(k) : undefined,
+          check: lesson.walk?.length ? () => comp?.openCheck() : undefined,
+        });
         if (viewing) widget.view?.(lesson.steps?.[stepNow]?.widgetView);
         card?.attach(widget);
       })
@@ -412,6 +418,7 @@ export function renderLesson(outlet: HTMLElement, lesson: Lesson): () => void {
     setTimeout(() => stage.classList.remove("just-done"), 1600);
     view.querySelector(".lesson-done-chip")?.removeAttribute("hidden");
   };
+  let comp: Companion | null = null;
   // A step's demo card (GuidedStep.demo) opens once that step's acts have played and the figure shows the pose the card
   // belongs with (src/ui/demo.ts whenReady: the label up for velostat), and goes away when the step changes or the
   // learner closes it (× / Escape; a band the figure keeps for it stays until the step changes, so the figure moves only
@@ -454,140 +461,69 @@ export function renderLesson(outlet: HTMLElement, lesson: Lesson): () => void {
   let bar: StepsBar | null = null;
   if (lesson.steps?.length) {
     // (a restart also puts the widgets back as they opened: the lesson's widget and a step's stage picture)
-    bar = stepsBar(lesson, figure, onComplete, onStep, () => {
-      widget?.reset?.();
-      overInst?.reset?.();
-    });
+    bar = stepsBar(
+      lesson,
+      figure,
+      onComplete,
+      onStep,
+      () => {
+        widget?.reset?.();
+        overInst?.reset?.();
+      },
+      { onShow: (k) => comp?.show(k), onCheck: () => comp?.openCheck() },
+    );
     stage.append(bar);
     disposers.push(keepBarInPlace(stage, bar));
   }
 
-  // ---------------------------------------------------------------- right panel
+  // ---------------------------------------------------------------- the companion (right card) and the head row
   const panel = h("div", { class: "panel" });
-  const info = h("section", { class: "card info-card", "aria-label": t("lesson.panelAria") });
-  const savedTab = (load().tab?.[lesson.id] as TabId | undefined) ?? "overview";
-  const has: Record<TabId, boolean> = { overview: true, parts: Boolean(lesson.parts), wiring: Boolean(lesson.wiring), code: Boolean(lesson.code), specs: true };
-  let active: TabId = has[savedTab] ? savedTab : "overview";
-  const pane = (id: TabId) => info.querySelector<HTMLElement>(`#pane-${id}`)!;
-
-  const select = (id: TabId, focus = false) => {
-    active = id;
-    for (const tb of info.querySelectorAll<HTMLButtonElement>("[role=tab]")) {
-      const on = tb.dataset.tab === id;
-      tb.setAttribute("aria-selected", String(on));
-      tb.tabIndex = on ? 0 : -1;
-      tb.classList.toggle("is-active", on);
-      if (on && focus) tb.focus();
-    }
-    for (const tb of TABS) pane(tb.id).hidden = tb.id !== id;
-    update((s) => ((s.tab ??= {})[lesson.id] = id));
-  };
-
-  // The panel's words, in the site's language (loc: the lesson's Chinese file over the English). Painted once, and
-  // again after a language switch (the open tab, its scroll and the reading fold stay).
-  let offDfns: (() => void) | null = null;
-  disposers.push(() => offDfns?.());
-  const paintInfo = () => {
+  const tables: TableId[] = (["parts", "wiring", "code", "specs"] as TableId[]).filter((id) => (id === "parts" ? lesson.parts : id === "wiring" ? lesson.wiring : id === "code" ? lesson.code : true));
+  /** A reference table in the site's language (loc: the lesson's Chinese file over the English). */
+  const refHtml = (id: TableId): string => {
     const L = loc(lesson);
-    const reading = panel.classList.contains("is-reading");
-    info.setAttribute("aria-label", t("lesson.panelAria"));
-    info.innerHTML = `
-    <div class="tabs-row"><div class="tabs" role="tablist" aria-label="${t("lesson.tabsAria")}">
-      ${TABS.map(
-        // a lesson shows only the tabs it has content for (lesson 1: Overview and Specs)
-        (tb) => `<button type="button" role="tab" id="tab-${tb.id}" aria-controls="pane-${tb.id}" data-tab="${tb.id}" class="tab"${has[tb.id] ? "" : " hidden"}>${t(tb.label)}</button>`,
-      ).join("")}
-      </div><button type="button" class="read-toggle" aria-pressed="${reading}" title="${t(reading ? "read.unfold" : "read.fold")}" aria-label="${t("read.foldAria")}">${icon("chevron")}</button></div>
-    ${TABS.map((tb) => `<div class="pane" role="tabpanel" id="pane-${tb.id}" aria-labelledby="tab-${tb.id}" tabindex="0" hidden></div>`).join("")}`;
-
-    // Overview
-    pane("overview").innerHTML = `
-    <p class="kicker lesson-kicker mono"><span class="lesson-num" aria-hidden="true">${lessonNo(lesson)}</span>${t("lesson.kicker", { no: lessonNo(lesson), kicker: esc(L.kicker) })} ${lesson.status === "draft" ? `<span class="badge badge-draft">${t("badge.draft")}</span>` : ""}
-      <span class="lesson-done-chip" ${load().done.includes(lesson.id) ? "" : "hidden"}>${icon("check")} ${t("state.done")}</span></p>
-    <h1 class="lesson-title">${esc(L.title)}</h1>
-    <p class="lede">${L.lede}</p>
-    <ul class="features">
-      ${L.features.map((f) => `<li class="feature"><span class="feature-icon">${icon(f.icon)}</span><span><b>${esc(f.title)}</b><span>${f.text}</span></span></li>`).join("")}
-    </ul>
-    <div class="prose">${L.overview}</div>`;
-    if (L.quiz?.length) pane("overview").append(quiz(lesson, onComplete));
-    // (no steps bar to lead on from: the overview ends with the way to the next lesson)
-    // (Lesson 1.3's build checklist has the button itself, in its own bar at the bottom of the stage, where the steps
-    // bar has it: one place in every lesson, 2026-12-13)
-    const onward = lesson.steps?.length || lesson.widget === "build-checklist" ? null : nextLessonButton(lesson);
-    if (onward) {
-      const row = h("p", { class: "next-lesson-row" });
-      row.append(onward);
-      pane("overview").append(row);
-    }
-
     // Parts (Lesson 2.1: what the build needs)
-    pane("parts").innerHTML = L.parts
-      ? `${L.parts.intro ? `<p class="prose">${L.parts.intro}</p>` : ""}
+    if (id === "parts" && L.parts)
+      return `${L.parts.intro ? `<p class="prose">${L.parts.intro}</p>` : ""}
        <div class="table-wrap"><table class="pin-table parts-table">
          <thead><tr><th scope="col">${t("parts.part")}</th><th scope="col">${t("parts.qty")}</th><th scope="col">${t("parts.note")}</th></tr></thead>
          <tbody>${L.parts.rows
            .map((r) => `<tr><td>${r.name} ${badge(r.badge)}</td><td>${esc(r.qty)}</td><td>${esc(r.note)}${r.src ? `<span class="chips" aria-label="${t("sources.aria")}">${sourceChips(r.src)}</span>` : ""}</td></tr>`)
            .join("")}</tbody>
        </table></div>
-       ${L.parts.foot ? `<p class="foot">${L.parts.foot}</p>` : ""}`
-      : `<p class="empty">${t("parts.none")}</p>`;
-
-    // Wiring
-    pane("wiring").innerHTML = L.wiring
-      ? `${L.wiring.intro ? `<p class="prose">${L.wiring.intro}</p>` : ""}
+       ${L.parts.foot ? `<p class="foot">${L.parts.foot}</p>` : ""}`;
+    if (id === "wiring" && L.wiring)
+      return `${L.wiring.intro ? `<p class="prose">${L.wiring.intro}</p>` : ""}
        <div class="table-wrap"><table class="pin-table">
          <thead><tr><th scope="col">${t("wiring.from")}</th><th scope="col">${t("wiring.to")}</th><th scope="col">${t("wiring.note")}</th></tr></thead>
          <tbody>${L.wiring.rows
            .map((r) => `<tr><td>${esc(r.from)}</td><td>${esc(r.to)}</td><td>${esc(r.note)} ${badge(r.badge)}</td></tr>`)
            .join("")}</tbody>
        </table></div>
-       ${L.wiring.foot ? `<p class="foot">${L.wiring.foot}</p>` : ""}`
-      : `<p class="empty">${t("wiring.none")}</p>`;
-
+       ${L.wiring.foot ? `<p class="foot">${L.wiring.foot}</p>` : ""}`;
     // Code (the code itself while the code card is away) and its notes
-    pane("code").innerHTML = L.code
-      ? `${SHOW_CODE_CARD ? "" : codeBlock(L.code)}
+    if (id === "code" && L.code)
+      return `${SHOW_CODE_CARD ? "" : codeBlock(L.code)}
        <p class="prose">${t("code.what")}</p>
-       <ol class="code-notes">${(L.code.notes ?? []).map((n) => `<li>${n}</li>`).join("")}</ol>`
-      : `<p class="empty">${t("code.none")}</p>`;
-
-    // Specs
-    pane("specs").innerHTML = `${specRows(L.specs)}
+       <ol class="code-notes">${(L.code.notes ?? []).map((n) => `<li>${n}</li>`).join("")}</ol>`;
+    return `${specRows(L.specs)}
     <p class="foot">${t("specs.foot")}
       ${badge("inferred")} ${t("specs.inferred")} · ${badge("illustrative")} ${t("specs.illustrative")} · ${badge("external")} ${t("specs.external")}${L.specs.some((x) => x.badge === "proposed") || L.parts?.rows.some((r) => r.badge === "proposed") ? ` · ${badge("proposed")} ${t("specs.proposed")}` : ""}${t("specs.end")}</p>`;
-
-    offDfns?.();
-    offDfns = enhanceDfns(info);
-    // (the fold only folds the code card away, so it goes with it)
-    info.querySelector<HTMLButtonElement>(".read-toggle")!.hidden = !(SHOW_CODE_CARD && lesson.code);
   };
-  paintInfo();
-
-  // (delegated: the panel's buttons are drawn again after a language switch)
-  info.addEventListener("click", (e) => {
-    const tb = (e.target as HTMLElement).closest<HTMLElement>("[role=tab]");
-    if (tb) select(tb.dataset.tab as TabId);
-    const readBtn = (e.target as HTMLElement).closest<HTMLButtonElement>(".read-toggle");
-    if (readBtn) {
-      const on = !panel.classList.contains("is-reading");
-      panel.classList.toggle("is-reading", on);
-      readBtn.setAttribute("aria-pressed", String(on));
-      readBtn.title = t(on ? "read.unfold" : "read.fold");
-    }
+  comp = companion({
+    lesson,
+    stage,
+    refs: tables,
+    refHtml,
+    // (a lesson with guided steps: its bar goes there and reports back; a walk: the widget opens that stop and says so)
+    goStep: (k) => (bar ? bar.goto(k) : widget?.walkTo?.(k)),
+    onDone: onComplete,
+    onMode: (m) => bar?.checking(m === "check"),
+    atEnd: () => (bar ? bar.atEnd() : false),
   });
-  info.addEventListener("keydown", (e) => {
-    if (!(e.target as HTMLElement).closest(".tabs")) return;
-    const k = (e as KeyboardEvent).key;
-    const shown = TABS.filter((tb) => has[tb.id]);
-    const i = shown.findIndex((tb) => tb.id === active);
-    const n = shown.length;
-    const to = k === "ArrowRight" ? (i + 1) % n : k === "ArrowLeft" ? (i + n - 1) % n : k === "Home" ? 0 : k === "End" ? n - 1 : -1;
-    if (to < 0) return;
-    e.preventDefault();
-    select(shown[to].id, true);
-  });
-  select(active);
+  const info = comp.card;
+  if (bar) comp.show(bar.current());
+  disposers.push(() => comp?.destroy());
   panel.append(info);
 
   // Try it yourself (away for now: SHOW_CODE_CARD; without it the info card takes the whole column)
@@ -638,7 +574,7 @@ export function renderLesson(outlet: HTMLElement, lesson: Lesson): () => void {
     panel.append(card.el);
   }
 
-  view.append(stage, panel);
+  view.append(comp.head, stage, panel);
   if (lesson.steps?.some((s) => s.demo)) {
     const host = demoHost({ stage, stageBody }, ctx, () => {
       // closed by the learner: stays closed until the step changes (the band stays, and the figure's labels may use it)
@@ -658,15 +594,7 @@ export function renderLesson(outlet: HTMLElement, lesson: Lesson): () => void {
   disposers.push(
     onLang(() => {
       stage.setAttribute("aria-label", t("lesson.stageAria"));
-      // the open pane keeps its place (as a share of its height: the new words are longer or shorter)
-      const open = pane(active);
-      const room = open.scrollHeight - open.clientHeight;
-      const at = room > 0 ? open.scrollTop / room : 0;
-      const focusTab = info.contains(document.activeElement) && (document.activeElement as HTMLElement).matches("[role=tab]");
-      paintInfo();
-      select(active, focusTab);
-      const now = pane(active);
-      now.scrollTop = at * Math.max(0, now.scrollHeight - now.clientHeight);
+      comp?.relabel();
       bar?.relabel();
       if (card && lesson.code) card.relabel(loc(lesson).code ?? lesson.code);
       details?.relabel();

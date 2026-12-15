@@ -75,7 +75,7 @@
   fill: var(--muted);
 }
 .bb-sc-sub:lang(zh) {
-  font-size: 9.5px;
+  font-size: 11px;
 }
 
 /* the FSR and R1 (grey until they are on the board) */

@@ -24,7 +24,6 @@ const FW = (getFact("fpc_top.fingers.size").value as [number, number])[0];
 const PITCH = getFact("fpc_top.fingers.pitch").value as number;
 const FPC_T = getFact("fpc_top.thickness").value as number;
 const THICK = stack.fpcBuild.goldFingerThickness;
-const nb = (t: string) => t.replace(/ /g, "&nbsp;");
 // outside the FlexiTac materials (scratchpad research external-facts.md, 2026-11-09)
 const HIROSE = "https://www.hirose.com/api/v1/series/FH12/documents/product_series_catalog/content?lang=EN";
 const LCSC_FPC2 = "https://www.lcsc.com/product-detail/C283153.html";
@@ -45,35 +44,35 @@ export const lesson: Lesson = {
   ],
   widget: "chips-lab",
   overview: `
-<p>Lesson 2.3's chips switch the pad's lines, but first the lines have to reach them. That is ${LINES} lines: the
+<p data-step="1">Lesson 2.3's chips switch the pad's lines, but first the lines have to reach them. That is ${LINES} lines: the
 ${ROWS} sense lines of the Top FPC and the ${COLS} drive lines of the Bottom FPC. This lesson follows them from the pad's
 two tails, through a small extender and a flat cable, into the reading board's two sockets.</p>
 
-<p>Each FPC ends in a tail with a row of <dfn>gold fingers</dfn>: bare contacts plated with gold, which does not tarnish,
+<p data-step="1">Each FPC ends in a tail with a row of <dfn>gold fingers</dfn>: bare contacts plated with gold, which does not tarnish,
 so they keep a clean contact. The Top FPC has ${NF_T}, the Bottom FPC ${NF_B}, each ${FW} mm wide, their centres ${PITCH} mm
 apart. A <dfn>stiffener</dfn> glued behind them brings the ${FPC_T} mm film to ${THICK} mm, the thickness a socket expects.
-Memory sticks, graphics cards and game cartridges plug in the same way.</p>
+Memory sticks, graphics cards and game cartridges use the same kind of gold contacts.</p>
 
-<p>Each tail plugs into a small extender, a tiny board with a socket on each side, as in Lesson 1.4. From its other side
+<p data-step="3">Each tail plugs into a small extender, a tiny board with a socket on each side, as in Lesson 1.4. From its other side
 a <dfn>flat flexible cable</dfn> (FFC) runs on to the reading board, so the board can sit away from the pad. The cable is
 flat copper strips side by side in plastic film, bare at the ends, with a stiffener behind each end. Laptops, cameras and
 printers use the same cables inside.</p>
 
-<p>On the board, each cable plugs into a <dfn>ZIF connector</dfn>. ZIF stands for zero insertion force: you lift the
+<p data-step="2">On the board, each cable plugs into a <dfn>ZIF connector</dfn>. ZIF stands for zero insertion force: you lift the
 latch, slide the cable in with no force against the contacts, and press the latch down, so springs inside press onto the
 bare contacts. The contacts must face the springs. A cable turned over goes in just as easily and connects nothing. The
 board's two sockets are labelled FPC1, for the Top FPC's ${ROWS} sense lines, and FPC2, for the Bottom FPC's ${COLS}
 drive lines.</p>
 
-<p>Plugging the pad in is the same idea at every socket: open its lock, slide the piece in with its contacts toward the
+<p data-step="3">Plugging the pad in is the same idea at every socket: open its lock, slide the piece in with its contacts toward the
 springs, and close the lock. Only the side differs. The guide's extenders have their springs on top, so the tail goes in
 with its gold fingers facing up. The board's sockets have them underneath, so the cable goes in with its contacts facing
 down.</p>
 
-<p>Step 3 lets you make both joints and watch the line light up from the pad to the board. The Bottom FPC's tail reaches
+<p data-step="3">Step 3 lets you make both joints and watch the line light up from the pad to the board. The Bottom FPC's tail reaches
 FPC2 the same way, through its own extender and cable.</p>
 
-<p>Lesson 2.5 puts the Nano, Lesson 2.3's two kinds of chip and these two sockets on one small board, and follows that
+<p data-step="3">Lesson 2.5 puts the Nano, Lesson 2.3's two kinds of chip and these two sockets on one small board, and follows that
 board from a drawing to a factory.</p>`,
   wiring: {
     intro: "The path of the pad's lines from its two tails to the reading board's two sockets. Lesson 2.5 has every connection on the board.",
@@ -102,21 +101,32 @@ board from a drawing to a factory.</p>`,
   steps: [
     {
       title: "Gold fingers",
-      // keep every step text to 3 lines in the text column at 1366-1440 px windows (the bar takes its longest step)
-      text: `Each tail ends in a row of gold contacts, one per line: ${NF_T} on the Top FPC, ${NF_B} on the Bottom FPC, one every ${nb(`${PITCH} mm`)}. Click a finger to see it up close. Memory sticks plug in the same way.`,
+      try: `Click a gold finger to see it up close.`,
+      note: `Each line of the pad ends in one <dfn>gold finger</dfn>, a bare contact plated with gold so that it stays clean: ${NF_T} on the Top FPC's tail, ${NF_B} on the Bottom FPC's, one every ${PITCH} mm. Memory sticks and graphics cards use the same kind of contacts.`,
+      keep: `Every line of the pad has to land on one clean contact.`,
       start: true,
       widgetView: { view: "fingers" },
     },
     {
       title: "Flat cables and their sockets",
-      text: "Lift the latch, slide the cable in and press the latch down, and the springs press on its bare contacts. Then turn the cable over and try again. Its contacts face away, and nothing connects.",
+      try: `Guess first: will a cable turned over still connect? Lift the latch, slide it in and close it, both ways.`,
+      note: `The board's sockets are <dfn>ZIF connectors</dfn> (zero insertion force): the cable slides in freely, and closing the latch presses the springs onto its bare contacts. Turned over, the cable goes in just as easily, but its contacts face away from the springs.`,
+      keep: `Contacts must face the springs: look before you close the latch.`,
       widgetView: { view: "ffc" },
     },
     {
       title: "Plug the pad in",
-      text: "Open the extender's lock, slide the tail in with its gold fingers toward the springs, and close the lock. Then do the same with the cable in FPC1. Turn a piece over, and its line connects nothing.",
+      try: `Open the extender's lock, slide the tail in with its gold fingers toward the springs, and close it. Then the cable into FPC1.`,
+      note: `FPC1 and FPC2 are the board's two sockets: FPC1 takes the ${NF_T} sense lines, FPC2 the ${NF_B} drive lines. The cable has its contacts on the same side at both ends, so it turns over once between the extender and the board.`,
+      keep: `The same rule at every socket: a joint the wrong way round connects nothing.`,
       widgetView: { view: "plug" },
     },
+  ],
+  goal: `How the pad's ${LINES} lines reach the board through gold fingers, flat cables and sockets, and why the facing matters.`,
+  check: [
+    { q: 1, step: 1, whyNot: `The latch is closed and the cable is in. In step 2, what was different about the cable that connected nothing?` },
+    { q: 2, step: 2, whyNot: `The two sockets have different numbers of pins. Which one is the right size for ${NF_T} lines?` },
+    { q: 0, step: 0, whyNot: `Think about what happens to bare copper left in the air for months, and what a contact most needs to stay.` },
   ],
   quiz: [
     {

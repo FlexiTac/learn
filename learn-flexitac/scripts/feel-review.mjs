@@ -136,8 +136,8 @@ const clickGo = async () => {
   await click(...centre(g2));
   return g.text;
 };
-const kicker = () => evaluate(`document.querySelector('.steps-kicker')?.textContent.trim()`);
-const stepText = () => evaluate(`document.querySelector('.steps-text:not(.steps-sizer)')?.textContent.trim()`);
+const kicker = () => evaluate(`(() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })()`);
+const stepText = () => evaluate(`document.querySelector('.cp-row.is-open .cp-note')?.textContent.trim()`);
 
 // ------------------------------------------------------------------ 1. "Feel it" (step 2, after the robot)
 await b.goto(`${BASE}#/lesson/meet-flexitac`);

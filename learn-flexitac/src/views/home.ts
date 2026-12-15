@@ -229,7 +229,7 @@ function chapterCard(c: Chapter, done: string[]): string {
           .map(
             (l) => `<a class="fig-card-opt" href="#/lesson/${l.id}" style="${lc(l.n)}">
           <span class="lesson-num" aria-hidden="true">${lessonNo(l)}</span>
-          <span class="fig-card-opt-text">${named(l)}<span class="fig-card-opt-title">${esc(loc(l).title)}${tick(l)}</span><span class="fig-card-opt-lede">${esc(plain(loc(l).lede))}</span></span>
+          <span class="fig-card-opt-text">${named(l)}<span class="fig-card-opt-title">${esc(loc(l).title)}${tick(l)}</span><span class="fig-card-opt-lede">${esc(loc(l).goal ?? plain(loc(l).lede))}</span></span>
           ${icon("chevron")}
         </a>`,
           )

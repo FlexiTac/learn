@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromePort } from "../../anatomy/scripts/chrome-port.mjs";
+import { chromePort } from "./chrome-port.mjs";
 const [base = "http://127.0.0.1:4361", w = "1024", h = "768", list = "1,2,3,4,5,6,7,8,9"] = process.argv.slice(2);
 const IDS = { 1: "meet-flexitac", 2: "the-sandwich", 3: "electrodes-slots-beam", 4: "one-crossing", 5: "voltage-divider", 6: "volts-to-byte", 7: "drive-32-lines", 8: "listen-12-lines", 9: "one-frame", 10: "flash-firmware", 11: "bytes-to-touch", 12: "build-your-own" };
 const profile = mkdtempSync(join(tmpdir(), "lf-lp-"));

@@ -53,42 +53,48 @@ export const lesson: Lesson = {
   // short row); steps 1-5 hide it
   widget: "teleop-maps",
   overview: `
-<p><b>Where the touch goes.</b> A gripper touches things with the flat faces of its fingers, so that is where the pads go:
+<p data-step="1">A gripper touches things with the flat faces of its fingers, so that is where the pads go:
 one FlexiTac pad on each finger's gripping face. Here the gripper has soft, fin-shaped fingers that bend round what they
 hold, so more of the pad touches the object.</p>
-<p><b>Three moves.</b></p>
-<ul>
-<li><b>Stick it on.</b> Thin single-sided <dfn>polyimide</dfn> tape presses the pad flat. Each strip runs along the finger:
+<p data-step="2">Mounting the pads takes three moves.</p>
+<ul data-step="2">
+<li>Stick the pad on. Thin single-sided <dfn>polyimide</dfn> tape presses it flat. Each strip runs along the finger:
 over the pad, round the fingertip and onto the finger's back, so the pad cannot peel off when the finger bends.</li>
-<li><b>Tails to the back.</b> The pad's two tails come out of its side (as you saw from the top in Lesson 1.1). Each
+<li>Take the tails to the back. The pad's two tails come out of its side (as you saw from the top in Lesson 1.1). Each
 wraps round the finger's side to its back and never goes past the fingertip. Their <dfn>gold fingers</dfn> plug into a
 small off-the-shelf <dfn>FFC</dfn> extender there, and a flat cable of about 15 cm runs to the reading board.</li>
-<li><b>One board per finger.</b> Each finger's cables go to its own reading board beside the gripper motor, and each board
+<li>Give each finger its own board. Each finger's cables go to its own reading board beside the gripper motor, and each board
 has its own USB cable. The computer sees two serial ports: left finger and right finger.</li>
 </ul>
-<p><b>Why one board per finger?</b> Each board reads exactly one pad (${ROWS} × ${COLS} = ${TAXELS} touch spots), so the
+<p data-step="5">Each finger has its own board for a reason. A board reads exactly one pad (${ROWS} × ${COLS} = ${TAXELS} touch spots), so the
 two pads never share wires or wait for each other: each sends its own ${FRAME_HZ} frames a second. The cables stay short and
 only have to follow the finger's slide, never a robot joint. They still need slack, so the fingers can open and close all
-the way without pulling on them.</p>
-<p><b>Other grippers.</b> This is one example. The same three moves work on flat parallel jaws, ALOHA and xArm grippers and
+the way without pulling on them. Once both pads are on, take a new baseline with the gripper open, then press along every
+row and column once: each should answer. The handbook's
+<a href="https://flexitac.github.io/doc/robot-learning/data-collection/#tips" target="_blank" rel="noopener">data collection tips</a> has the full check.</p>
+<p data-step="1">This gripper is one example. The same three moves work on flat parallel jaws, ALOHA and xArm grippers and
 LeRobot arms: stick the pad on the gripping surface, plug the tails into extenders, cable them to a board. Only the holder
-that carries the finger changes.</p>
-<p><b>Your turn to drive (step 6).</b> The fingertips follow the mouse: move it left and right and the gripper slides
+that carries the finger changes. The official handbook's first robot setup is smaller still: one pad and one board on a
+low-cost SO-101 arm (LeFlexiTac), the same moves with half the parts. For a finger of another shape,
+<a href="https://flexitac.github.io/flexitac-gen/" target="_blank" rel="noopener">FlexiTac-Gen</a> draws a pad to fit it. See the handbook's page on
+<a href="https://flexitac.github.io/doc/robot-learning/data-collection/" target="_blank" rel="noopener">data collection</a>.</p>
+<p data-step="6">In step 6 you drive the gripper. The fingertips follow the mouse: move it left and right and the gripper slides
 along the row of things on the mat; move it up and down and the gripper rises and sinks. Hold the mouse button to close
 the fingers; let go to open them. Close on something and move the mouse up: it comes along. Near an object the gripper
 eases onto it, a dashed line shows where the fingertips will land, and the object glows when the open fingers are low
 enough round it. (Keys work too: the arrows move it and raise and lower it, Space grips; the wheel also raises and
 lowers.) <span class="only-touch">On a touch screen, drag on the drawing to move the gripper and tap <b>Grip</b> to close
 the fingers; <b>Let go</b> opens them.</span></p>
-<p><b>What the maps show.</b> Under the gripper are the two pads' touch maps, left finger and right finger, each
-${ROWS} × ${COLS} squares: exactly what the two reading boards would send. A square lights where its touch spot is pressed,
-and the harder it is pressed, the brighter it gets. The bar beside them is the total squeeze, with a mark at the squeeze
-this object needs before it lifts.</p>
-<p><b>Shapes leave patterns.</b> The strawberry leaves a rounded patch, the cube's edge a line along the finger. Grab
+<p data-step="6">Under the gripper are the two pads' touch maps, left finger and right finger, each
+${ROWS} × ${COLS} squares: exactly what the two reading boards would send. A square lights where its touch spot is pressed.
+Each map is scaled to its own strongest square, as in Lesson 1.4, so the brightest square is always full colour: a firmer
+squeeze makes the bright patch wider, not brighter. The bar beside them is the total squeeze, which is simulated here (a
+real pad gives readings, not newtons), with a mark at the squeeze this object needs before it lifts.</p>
+<p data-step="6">Each shape leaves its own pattern. The strawberry leaves a rounded patch, the cube's edge a line along the finger. Grab
 off-centre and only one finger touches at first: one map lights, the other stays dark, and the object is pushed along
 until the second finger meets it.</p>
-<p><b>Why it matters.</b> A robot that sees these pictures knows whether it is really holding something, where it sits
-between its fingers and how firmly, even when a camera cannot see the fingers.</p>
+<p data-step="6">A robot that sees these pictures knows whether it is really holding something, where it sits
+between its fingers and what shape the contact has, even when a camera cannot see the fingers.</p>
 <p class="aside">The mounting follows the FlexiTac team's own build (their photos). The robot is a reBot-DevArm with UMI
 soft fingers. The finger holders and the board trays are drawn for this gripper: <span class="badge badge-proposed">proposed</span>,
 one way to do it. The touch maps from step 5 on are simulated in your browser (<span class="badge badge-illustrative">illustrative</span>):
@@ -99,7 +105,7 @@ to scale a frame. <a href="#/lesson/why-simulate-touch">Section 3</a> takes that
     rows: [
       { name: "FlexiTac pad", qty: "2", note: "One on each finger's gripping face.", src: getFact("sensor.taxels").src },
       { name: "Single-sided polyimide tape", qty: "a few strips", note: "Presses each pad flat; each strip runs over the pad, round the fingertip and onto the back.", src: BUILD },
-      { name: "FFC extender (20/40-pin, from the BOM)", qty: "4", note: "Two per finger, one for each tail: the tail's gold fingers go in one side, a flat cable in the other.", src: BUILD },
+      { name: "FFC extender (16- and 32-pin; or the BOM's compact 20- and 40-pin, see Lesson 1.3)", qty: "4", note: "Two per finger, one for each tail: the tail's gold fingers go in one side, a flat cable in the other.", src: BUILD },
       { name: "FFC cable, 0.5 mm pitch, about 15 cm", qty: "4", note: "A 32-pin and a 16-pin per finger, from the extenders to that finger's board, with slack.", src: `${BUILD}; ${getFact("board.part.FPC2").src}` },
       { name: "Reading board with Arduino Nano", qty: "2", note: "One per finger, beside the gripper motor.", src: BUILD },
       { name: "USB cable (mini-USB to USB-A)", qty: "2", note: "One per board, to the computer: two serial ports, left and right.", src: BUILD },
@@ -134,8 +140,9 @@ to scale a frame. <a href="#/lesson/why-simulate-touch">Section 3</a> takes that
   steps: [
     {
       title: "A robot that can feel",
-      // keep every text to 2-3 lines in a 475-530 px column (1366-1440 px windows)
-      text: "This robot has a FlexiTac pad on each soft finger, right where the fingers touch what they grab. The same steps work on flat jaws and other grippers too.",
+      try: `Look at where the pads sit on the two fingers.`,
+      note: `This robot has a FlexiTac pad on each soft finger, on the flat face that meets whatever it grabs. The same steps work on flat jaws and other grippers.`,
+      keep: `The pad goes exactly where the finger touches the object.`,
       // the robot grasp (Lesson 1.1's picture) over the stage; Fig 5 waits underneath with bare fingers (figure.initial)
       start: true,
       stage: "robot-grasp",
@@ -143,19 +150,25 @@ to scale a frame. <a href="#/lesson/why-simulate-touch">Section 3</a> takes that
     },
     {
       title: "Wrap the pad on",
-      text: "Lay the pad on the finger's flat gripping face. Strips of polyimide tape press it flat: over the pad, round the fingertip and onto the finger's back.",
+      try: `Watch the tape strips go over the pad and round the fingertip.`,
+      note: `The pad lies on the finger's flat gripping face. Strips of thin <dfn>polyimide</dfn> tape press it flat: over the pad, round the fingertip and onto the finger's back, so it cannot peel off.`,
+      keep: `Tape round the tip holds the pad flat and keeps it from peeling.`,
       act: { name: "step", arg: 2 },
       widget: false,
     },
     {
       title: "Tail to the back",
-      text: "The tails come out of the pad's side. Fold them round the finger's side to its back, never past the tip, so the gold contacts sit behind the finger.",
+      try: `Follow the two tails from the pad's side to the back of the finger.`,
+      note: `The tails come out of the pad's side. They fold round the finger's side to its back, never past the tip, so the <dfn>gold fingers</dfn> and their connectors sit behind the finger, away from what it grips.`,
+      keep: `Nothing but the pad belongs on the gripping face.`,
       act: { name: "step", arg: 3 },
       widget: false,
     },
     {
       title: "Extenders and cables",
-      text: "Each tail plugs into a small FFC extender. Flat cables (about 15 cm) run on to that finger's board by the motor. Watch the loop of slack as the gripper opens and closes.",
+      try: `Watch the loop of slack as the gripper opens and closes.`,
+      note: `Each tail plugs into a small extender, and flat cables of about 15 cm run on to that finger's board by the motor. The cables need a loop of slack for the full stroke; let them bend in the loop, not at the extender.`,
+      keep: `Leave slack for the whole stroke, or the cables pull on the tails.`,
       // Fig 5's step 4 also labels the near finger's FFC extender (its one label, Details ›) once the extenders seat,
       // and takes it away on the next step or a reset (figures/EMBED.md "Fig 5", step)
       act: { name: "step", arg: 4 },
@@ -163,7 +176,9 @@ to scale a frame. <a href="#/lesson/why-simulate-touch">Section 3</a> takes that
     },
     {
       title: "Two boards, two USB",
-      text: `Each board has its own USB cable, so the computer gets two touch maps: left and right. <span class="only-mouse">Click</span><span class="only-touch">Tap</span> a finger to press its pad and watch its map light up.`,
+      try: `<span class="only-mouse">Click</span><span class="only-touch">Tap</span> a finger to press its pad, and see which map lights up.`,
+      note: `Each finger has its own board and its own USB cable, so the computer gets two touch maps, left and right. On a real gripper, take a new baseline (lesson 1.4) with the gripper open and nothing touching, because the tape itself presses a little.`,
+      keep: `One pad, one board, one USB cable per finger.`,
       // the USB cables plug in and the two maps appear; a click on a finger presses its pad (feel mode); Show me presses
       // the left finger, then the right (momentary: never replayed after a theme switch)
       act: [{ name: "step", arg: 5 }, { name: "feel", arg: true }],
@@ -175,8 +190,9 @@ to scale a frame. <a href="#/lesson/why-simulate-touch">Section 3</a> takes that
     },
     {
       title: "Your turn: grasp",
-      // keep it to 2-3 lines in a 475-530 px column (1366-1440 px windows)
-      text: `<span class="only-mouse">Move the mouse</span><span class="only-touch">Drag</span> to put the open fingers round the strawberry, <span class="only-mouse">hold the button</span><span class="only-touch">tap <b>Grip</b></span> to grip and <span class="only-mouse">move up</span><span class="only-touch">drag up</span> to lift: both maps light where the pads touch. Or press Show me.`,
+      try: `<span class="only-mouse">Move the mouse</span><span class="only-touch">Drag</span> to put the fingers round the strawberry, <span class="only-mouse">hold the button</span><span class="only-touch">tap <b>Grip</b></span> to grip, then <span class="only-mouse">move up</span><span class="only-touch">drag up</span> to lift.`,
+      note: `Both maps light where the pads touch. Each map is scaled to its own strongest square, so a firmer squeeze widens the bright patch instead of brightening it. Grab off-centre and one map lights first; the cube's edge leaves a line, the strawberry a round patch.`,
+      keep: `The maps tell which finger touches, where, and in what shape.`,
       // into teleop mode: the camera eases to the table, the mat and objects fade in, the gripper waits over the cube.
       // Show me grasps the strawberry: the figure queues these one after another (each starts when the one before is done)
       act: [{ name: "labels", arg: null }, { name: "feel", arg: false }, { name: "teleop", arg: { object: "strawberry" } }],
@@ -188,12 +204,18 @@ to scale a frame. <a href="#/lesson/why-simulate-touch">Section 3</a> takes that
     },
   ],
   // (questions 4-6 came from "Grasp with your mouse" with their saved answers, src/state/store.ts migrateIds)
+  goal: `How a FlexiTac pad is mounted on a gripper finger, and how to read the two touch maps during a grasp.`,
+  check: [
+    { q: 0, step: 2, whyNot: `Think about what the gripping face is for. What would happen to connectors and cables that sat on it?` },
+    { q: 3, step: 5, whyNot: `Each map is scaled to its own strongest square. So what can still change when you squeeze harder?` },
+    { q: 4, step: 5, whyNot: `A map lights only where its own pad is pressed. Which finger has reached the cube so far?` },
+  ],
   quiz: [
     {
       q: "Why do the pad's tails wrap round to the finger's back?",
       choices: ["To make the pad more sensitive", "So the gold contacts and cables stay away from what the finger grips", "Because the tape only sticks there", "To keep the pad warm"],
       answer: 1,
-      why: "On the back, the gold contacts, extenders and cables are out of the way: only the flat pad meets the object.",
+      why: "On the back, the gold fingers, extenders and cables are out of the way: only the flat pad meets the object.",
     },
     {
       q: "A two-finger gripper with one pad per finger, wired as in this lesson. How many USB cables go to the computer?",
@@ -209,9 +231,11 @@ to scale a frame. <a href="#/lesson/why-simulate-touch">Section 3</a> takes that
     },
     {
       q: "You squeeze the strawberry harder. What happens on the maps?",
-      choices: ["They go dark", "The touched squares get brighter", "More rows appear", "Nothing changes"],
+      // (2026-12-14, audit V-s1b-01: this question's old right answer, "the touched squares get brighter", was the one
+      // Lesson 1.4's Q5 marks wrong; the maps are scaled to their own strongest square)
+      choices: ["They go dark", "The bright patch grows wider", "The brightest square turns brighter", "Nothing changes"],
       answer: 1,
-      why: "Each square's colour shows how hard its touch spot is pressed: a firmer squeeze reads brighter.",
+      why: "Each map is scaled to its own strongest square, so the brightest square is always full colour. A firmer squeeze flattens more of the strawberry onto the pad, so more squares light: the patch grows.",
     },
     {
       q: "You grab the cube off-centre and only the left map lights up. Why?",

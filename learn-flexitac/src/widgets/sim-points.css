@@ -374,7 +374,7 @@
 }
 .sp-cur-text {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   fill: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -386,7 +386,7 @@
 /* names of parts in the drawing: text, an elbow leader, a dot on the part */
 .sp-lab {
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   fill: var(--muted);
 }
 .sp-lab-name {
@@ -421,7 +421,7 @@
   min-height: 18px;
   margin: 0;
   padding-right: 24px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -479,7 +479,7 @@
   background: var(--face);
   color: var(--ink);
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -597,7 +597,7 @@
   display: flex;
   gap: 6px;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -619,7 +619,7 @@
   gap: 2px 4px;
 }
 .sp-ax {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
@@ -656,7 +656,7 @@
 }
 .sp-count {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -706,7 +706,7 @@
 }
 .sp-kline {
   display: block;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .sp-kt {

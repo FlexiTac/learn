@@ -61,7 +61,7 @@ export function partWords(p: PartId): { title: string; text: string } {
   }
 }
 
-// ------------------------------------------------------------------ the simplified drawing (viewBox 0 0 1000 560)
+// ------------------------------------------------------------------ the simplified drawing (viewBox 18 34 1000 484)
 interface Wire {
   job: Job;
   parts: PartId[];
@@ -84,14 +84,18 @@ function wires(): Wire[] {
   for (const [a, b] of chain) w.push({ job: "drive", parts: [a, b], d: `M${SR_X[a] + SR_W} 150H${SR_X[b]}`, arrow: true });
   for (const id of ["U2", "U3", "U4", "U5"] as PartId[]) w.push({ job: "drive", parts: [id, "FPC2"], d: `M${SR_X[id] + 50} ${SR_Y}V78`, bus: true });
   w.push({ job: "drive", parts: ["U2", "U3", "U4", "U5", "FPC2"], d: `M${SR_X.U2 + 50} 78H860`, bus: true });
-  w.push({ job: "drive", parts: ["FPC2"], d: "M920 130H962", bus: true, arrow: true });
+  // (the 32 lines leave for the pad; one of them, the powered one, goes on through the picked crossing)
+  w.push({ job: "drive", parts: ["FPC2"], d: "M920 130H956", bus: true });
+  w.push({ job: "drive", parts: ["FPC2", "FPC1"], d: "M956 130H986V243", arrow: true });
   // sense path: the select bus, enable, COM to A0 with R1, the 12 sense lines in
   w.push({ job: "sense", parts: ["U1", "U6"], d: "M210 295H430V405H470", bus: true });
   w.push({ job: "sense", parts: ["U1", "U6"], d: "M210 340H410V432H470", arrow: true });
   w.push({ job: "sense", parts: ["U1", "U6", "R1"], d: "M210 400H380V460H470" });
   w.push({ job: "sense", parts: ["R1", "U1", "U6"], d: "M300 400V418" });
   w.push({ job: "sense", parts: ["U6", "FPC1"], d: "M860 432H640", bus: true, arrow: true });
-  w.push({ job: "sense", parts: ["FPC1"], d: "M962 432H920", bus: true, arrow: true });
+  // (and back in on the one sense line the multiplexer picked: the loop of Lesson 2.1's divider, closed on the pad)
+  w.push({ job: "sense", parts: ["FPC2", "FPC1"], d: "M986 307V432H958" });
+  w.push({ job: "sense", parts: ["FPC1"], d: "M958 432H920", bus: true, arrow: true });
   return w;
 }
 
@@ -137,8 +141,11 @@ function drawing(): string {
   out.push(`<text class="wl w-l drive" data-parts="U1 U2" x="270" y="142" data-t="wData">${s.wData}</text>`);
   out.push(`<text class="wl w-l drive" data-parts="U1 U2 U3 U4 U5" x="530" y="249" data-t="wClock">${s.wClock}</text>`);
   out.push(`<text class="wl w-l sense" data-parts="U1 U6" x="320" y="332" data-t="wEnable">${s.wEnable}</text>`);
-  out.push(`<text class="wl w-l drive" data-parts="FPC2" x="947" y="118" data-t="wPad">${s.wPad}</text>`);
-  out.push(`<text class="wl w-l sense" data-parts="FPC1" x="947" y="420" data-t="wPad">${s.wPad}</text>`);
+  // the picked crossing of the pad, between the two sockets: a resistor that changes (the zigzag of R1 with an arrow
+  // through it, as Lesson 2.1 draws its FSR), so the drawing shows the whole loop 5 V -> crossing -> A0 -> R1 -> ground
+  // (2026-12-14, audit V-s2b-04: the two "pad" arrows left the divider open)
+  out.push(`<g class="tx" data-parts="FPC2 FPC1"><path class="zz" d="M986 244V250L977 255L995 263L977 271L995 279L977 287L995 295L986 300V307"/><path class="tx-var" d="M968 294L1001 260"/><path class="tx-head" d="M1004.5 256.5l-9.4 2.4 6.2 6z"/></g>`);
+  out.push(`<g class="w-l tx-l" data-parts="FPC2 FPC1"><text class="wl" x="966" y="266" text-anchor="end" data-t="wTaxel1">${s.wTaxel1}</text><text class="wl" x="966" y="283" text-anchor="end" data-t="wTaxel2">${s.wTaxel2}</text></g>`);
   out.push(`</g>`);
   // parts
   out.push(`<g class="parts">`);
@@ -212,7 +219,7 @@ export function schView(ctx: { reducedMotion(): boolean; touch(): boolean }): Sc
     </header>
     <div class="pcb-area">
       <div class="pcb-simple">
-        <svg class="pcb-sch-svg" viewBox="18 34 964 484" preserveAspectRatio="xMidYMid meet" role="group" focusable="false">
+        <svg class="pcb-sch-svg" viewBox="18 34 1000 484" preserveAspectRatio="xMidYMid meet" role="group" focusable="false">
           <defs>${(["drive", "sense"] as const)
             .map((j) => `<marker id="pcbArrow-${j}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="11" markerHeight="11" orient="auto" markerUnits="userSpaceOnUse"><path class="ah ${j}" d="M0 1.2 9 5 0 8.8z"/></marker>`)
             .join("")}</defs>

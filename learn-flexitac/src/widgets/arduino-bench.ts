@@ -21,6 +21,7 @@
 // the sampling period and prints the last readings; say() repeats them in the language on show.
 import { COLS, FRAME_HZ, ROWS } from "@shared/data/constants.mjs";
 import { lang, strings, tx } from "../i18n";
+import { WIDE_QUERY } from "../state/layout";
 import { paintText } from "../i18n/paint";
 import type { IconId, Theme, WidgetCtx, WidgetInstance } from "../types";
 import { badge } from "../ui/bits";
@@ -94,6 +95,7 @@ const S = strings(
     code: "analogRead(A0)",
     open: "open",
     formula: "V = 5 V × 10 kΩ / (10 kΩ + R<sub>FSR</sub>)",
+    symbols: "A zigzag is a resistor. The arrow through the FSR's means it changes when pressed. The bars are ground, 0 V.",
     plotter: "Serial Plotter",
     monitor: "Monitor",
     "fsr.aria": "The force sensor: hold Space or Enter to press it, the arrow keys press harder or lighter",
@@ -104,7 +106,7 @@ const S = strings(
     "pins.sense": "{s} sense lines",
     "pins.stat": "Crossing {i} of {n} · A0 reads {v}",
     "pins.done": "All {n} read: one frame",
-    "pins.c": "Each line has a switch. One closed switch puts 5\u00a0V on a drive line, another joins a sense line to A0, so A0 hears only the crossing where the two meet. Then the switches move on. This is slowed down: the board reads all {n} {hz} times a second.",
+    "pins.c": "Each line has a switch. One closed switch puts 5\u00a0V on a drive line, another joins a sense line to A0, so A0 hears mostly the crossing where the two meet. Chips on the reading board act as the switches (Lesson 2.3). Then the switches move on. This is slowed down: the board reads all {n} {hz} times a second.",
     "sch.aria": "The circuit: 5V, the FSR, A0 between it and the 10 kΩ resistor, then GND",
     "sch.fsr": "FSR",
     "sch.r": "10 kΩ",
@@ -132,6 +134,7 @@ const S = strings(
     fsr: "FSR",
     a0: "A0 上的电压",
     open: "断开",
+    symbols: "锯齿线是电阻。FSR 那条上面的箭头表示它一按就会变。几道横线是地，0 V。",
     plotter: "串口绘图器",
     monitor: "串口监视器",
     "fsr.aria": "力传感器：按住空格或回车来按压，方向键加大或减小力度",
@@ -142,7 +145,7 @@ const S = strings(
     "pins.sense": "{s} 条感应线",
     "pins.stat": "第 {i} / {n} 个交叉点 · A0 读到 {v}",
     "pins.done": "{n} 个全部读完：一帧",
-    "pins.c": "每条线上都有一个开关。合上的一个开关给一条驱动线接上 5\u00a0V，另一个把一条感应线接到 A0，所以 A0 只听得到这两条线相交的那个交叉点。然后开关换到下一个。这里放慢了：读取板一秒钟能把 {n} 个点读 {hz} 遍。",
+    "pins.c": "每条线上都有一个开关。合上的一个开关给一条驱动线接上 5\u00a0V，另一个把一条感应线接到 A0，所以 A0 听到的主要是这两条线相交的那个交叉点。这些开关其实是读取板上的芯片（2.3 课）。然后开关换到下一个。这里放慢了：读取板一秒钟能把 {n} 个点读 {hz} 遍。",
     "sch.aria": "电路：5V、FSR、夹在它和 10 kΩ 电阻之间的 A0，最后是 GND",
   },
 );
@@ -247,6 +250,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
         <div class="wb-bar" aria-hidden="true"><i></i></div>
       </section>
       <section class="wb-sec wb-schem"></section>
+      <p class="wb-sec wb-symbols" data-t="symbols"></p>
       <p class="wb-sec wb-formula mono" data-t="formula"></p>
       <section class="wb-sec wb-serial">
         <div class="wb-plot"><p class="wb-cap mono" data-t="plotter"></p><div class="wb-plot-box"><span class="wb-ax wb-ax-hi mono">${MAX_CODE}</span><span class="wb-ax wb-ax-lo mono">0</span><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path class="wb-grid" d="M0,0.5H100M0,50H100M0,99.5H100"/><polyline class="wb-trace" points=""/></svg></div></div>
@@ -305,7 +309,9 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
   let size = { w: 0, h: 0 };
   // (step 4's switch drawing needs room: its panel takes half the stage)
   const panelW = (v: View = view) => (v === "pins" ? Math.round(clamp(size.w * 0.5, 300, 520)) : Math.round(clamp(size.w * 0.28, 236, 312)));
-  const narrow = () => size.w < 620;
+  // (the stacked form only in the stacked page: side by side the stage has a fixed height, which the stacked bench
+  // would overflow, covering the steps bar; 2026-12-14, seen at 1024-1100 px windows)
+  const narrow = () => size.w < 620 && !window.matchMedia(WIDE_QUERY).matches;
   // the bench's room in the stage's px: all of it for the Nano, beside the panel after (under it when narrow)
   const area = (v: View) => (narrow() ? { w: stageEl.clientWidth, h: stageEl.clientHeight } : { w: v === "nano" ? size.w : size.w - panelW(v), h: size.h });
   const PAD = 16;

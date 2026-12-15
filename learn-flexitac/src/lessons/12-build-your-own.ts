@@ -10,13 +10,14 @@
 // (refs/web/ext/pyflexitac.md), the hardware repo README and viewer (refs/fw/readme.md, fast_32_16.py). A symptom whose
 // cause the materials do not state is marked inferred (worked out from the firmware, the viewer and the shared models)
 // or external.
-import { BAUD, COLS, FRAME_HZ, HEADER, MUX_OFFSET, R1, ROWS } from "@shared/data/constants.mjs";
+import { BAUD, COLS, FRAME_HZ, MUX_OFFSET, ROWS } from "@shared/data/constants.mjs";
 import { fact, getFact, num } from "../content/facts";
 import { tx } from "../i18n/strings";
 import type { Lesson, MediaItem } from "../types";
 
-/** Section heading inside the Overview (the shell has no .prose h3 style yet). */
-const h3 = (t: string) => `<h3 class="section-title" style="margin:1.6em 0 .3em">${t}</h3>`;
+/** Section heading inside the article. `step` (1-based) is the stop of the walk the section belongs to: the companion
+ *  folds the section under that stop, named by this heading (src/ui/companion.ts). */
+const h3 = (t: string, step?: number) => `<h3${step ? ` data-step="${step}"` : ""} class="section-title" style="margin:1.6em 0 .3em">${t}</h3>`;
 
 export interface BuildPhoto {
   /** docx image number, e.g. 19 -> media/guide/guide-19(-sm).webp */
@@ -44,7 +45,6 @@ const GUIDE = "material/FlexiTac Hardware Guide.docx";
 const BUILD_MIN = num("build.time");
 const BAUD_TXT = BAUD.toLocaleString("en-US");
 const LAST_CH = MUX_OFFSET + ROWS - 1;
-const HDR = HEADER.map((b) => b.toString(16).toUpperCase()).join(" ");
 const inf = '<span class="badge badge-inferred" title="Worked out from the firmware, the viewer and the shared models, not stated in the materials">inferred</span>';
 const ext = '<span class="badge badge-external" title="From outside the FlexiTac materials">external</span>';
 
@@ -53,12 +53,12 @@ export const BUILD: BuildStep[] = [
     id: "parts",
     tab: "Parts",
     title: "Lay out the parts",
-    text: "Everything for one pad fits on a cutting mat: the two FPCs, two pre-cut lamination sheets, a square of Velostat, and polyimide tape. Keep a hobby knife or scissors nearby.",
+    text: "Parts first: the two FPCs and the reading board come from a PCB service in one to two weeks, so order them together, with a few spare pads. Everything for one pad then fits on a cutting mat: the two FPCs, two pre-cut lamination sheets, a square of Velostat, and polyimide tape. Keep a hobby knife or scissors nearby.",
     photos: [{ n: 14, alt: "Cutting mat with labelled parts: FPCs, lamination sheet, Velostat and a roll of polyimide tape" }],
     checks: [
       { id: "fpcs", text: `Top FPC (${ROWS} sense lines) and Bottom FPC (${COLS} drive lines)` },
       { id: "lam", text: "Two pre-cut adhesive lamination sheets" },
-      { id: "velo", text: "One square of Velostat, big enough to cover the electrode block" },
+      { id: "velo", text: "One square of Velostat, big enough to cover all the copper lines" },
       { id: "tape", text: "Polyimide tape and a knife or scissors" },
     ],
   },
@@ -66,7 +66,10 @@ export const BUILD: BuildStep[] = [
     id: "step1",
     tab: "1",
     title: "1 · Attach each FPC to a lamination sheet",
-    text: "Peel a pre-cut lamination sheet and press the top FPC's electrode block onto its sticky side. Do the same for the bottom FPC. Line the corners up exactly as in the photos, so the two grids will sit on top of each other later.",
+    // (which side goes onto the glue: copper is on one side only and has to touch the Velostat, Lesson 1.2; the handbook's
+    // Fabricate page says both FPCs turn their copper toward the Velostat. Audit 2026-12, V-s1a-06: it was the one
+    // instruction the build could not do without, and was missing)
+    text: `Peel a pre-cut lamination sheet and press the top FPC onto its sticky side with the plain side down, so the copper lines stay bare and face you. Do the same for the bottom FPC. Line the corners up exactly as in the photos, so the two grids will sit on top of each other later.`,
     photos: [
       { n: 19, alt: "Peeling the backing off a lamination sheet" },
       { n: 20, alt: "Pressing the top FPC onto the lamination sheet" },
@@ -78,20 +81,21 @@ export const BUILD: BuildStep[] = [
       { id: "top", text: "Top FPC pressed flat onto its sheet, no bubbles" },
       { id: "bot", text: "Bottom FPC pressed flat onto its sheet" },
       { id: "corner", text: "Corners aligned as in the guide's photos" },
+      { id: "copper", text: "Copper lines bare and facing up on both sheets" },
     ],
   },
   {
     id: "step2",
     tab: "2",
     title: "2 · Stack the Velostat between them",
-    text: "Lay the Velostat on one electrode block, centred, then fold the other FPC over it so the lines cross at right angles. Once it is centred, the sandwich already works as a sensor.",
+    text: "Lay the Velostat on one FPC's copper lines, centred, then fold the other FPC over it, copper side down, so the lines cross at right angles. Once it is centred, the sandwich already works as a sensor.",
     photos: [
       { n: 22, alt: "Placing the black Velostat square on the laminated electrodes" },
       { n: 24, alt: "The sandwich closed: Velostat between the two FPCs" },
     ],
     clip: { src: "media/clips/step2-velostat.mp4", poster: "media/clips/step2-velostat.jpg", caption: "Velostat in, sandwich closed · real time" },
     checks: [
-      { id: "cover", text: "Velostat covers the whole electrode block" },
+      { id: "cover", text: "Velostat covers every crossing of the copper lines" },
       { id: "cross", text: "Top and bottom lines cross at right angles" },
       { id: "nofold", text: "No wrinkles or folds in the Velostat" },
     ],
@@ -120,7 +124,7 @@ export const BUILD: BuildStep[] = [
     id: "step4",
     tab: "4",
     title: "4 · Connect to the reading board",
-    text: "Push each tail's gold fingers into its connector (extender), then run the flat cables to the reading board: the top FPC's narrow cable to FPC1, the bottom FPC's wide cable to FPC2.",
+    text: "Push each tail's gold fingers straight into its connector (extender), against one side of the opening: a crooked tail joins two lines into one. Then run the flat cables to the reading board: the top FPC's narrow cable to FPC1, the bottom FPC's wide cable to FPC2.",
     photos: [
       { n: 32, alt: "Sealed pad, reading board, two flat flexible cables and connectors laid out" },
       { n: 31, alt: "Inserting the gold fingers into a connector" },
@@ -136,26 +140,14 @@ export const BUILD: BuildStep[] = [
     ],
   },
   {
-    id: "light",
-    tab: "Test",
-    title: "First light",
-    text: "Plug the Nano into your computer with its USB cable and start the heatmap. Squeeze the pad: a bright spot should follow your finger. A new Nano arrives empty: flash the scanning firmware onto it first (<b>Flash</b>, next). Picture dark or wrong? See <b>Fix</b>.",
-    photos: [{ n: 7, alt: "Labelled photo of an assembled system and the pad with its 24 × 64 mm sensing area" }],
-    clip: { src: "media/clips/first-light.mp4", poster: "media/clips/first-light.jpg", caption: "The live heatmap follows the press · real time" },
-    checks: [
-      { id: "usb", text: "Nano plugged in by USB, firmware on it (Flash)" },
-      { id: "heat", text: "flexitac-heatmap: the spot follows your finger" },
-    ],
-  },
-  {
     id: "flash",
     tab: "Flash",
     title: "Flash the firmware",
-    text: `Copy the scanning program onto the Nano once; it keeps it when unplugged. <code>flexitac-flash</code> fills in the four settings (${ROWS} rows, ${COLS} columns, mux offset ${MUX_OFFSET}, ${BAUD_TXT} baud), compiles and uploads. In the Arduino IDE instead: open <code>template.ino</code>, <b>Tools → Board → Arduino Nano</b>, then <b>Upload</b>; if it won't sync, pick <b>Processor → ATmega328P (Old Bootloader)</b>.`,
+    text: `A new Nano arrives empty. Copy the scanning program onto it once, from your computer's terminal; it keeps it when unplugged. <code>flexitac-flash</code> fills in the four settings (${ROWS} rows, ${COLS} columns, mux offset ${MUX_OFFSET}, ${BAUD_TXT} baud), compiles and uploads. In the Arduino IDE instead: open <code>template.ino</code>, <b>Tools → Board → Arduino Nano</b>, then <b>Upload</b>; if it won't sync, pick <b>Processor → ATmega328P (Old Bootloader)</b>.`,
     photos: [],
     term: {
       lines: [
-        "# once: the tools, and support for the Nano's chip",
+        "# once: the tools (Python 3.11 or newer), and support for the Nano's chip",
         'pip install "flexitac[examples]"',
         "arduino-cli core update-index",
         "arduino-cli core install arduino:avr",
@@ -176,6 +168,18 @@ export const BUILD: BuildStep[] = [
       { id: "tools", text: "PyFlexiTac and arduino-cli installed (once)" },
       { id: "upload", text: "flexitac-flash (or the IDE's Upload) finished without errors" },
       { id: "stream", text: `flexitac-stream: fps near ${FRAME_HZ}, raw_max jumps under a press` },
+    ],
+  },
+  {
+    id: "light",
+    tab: "Test",
+    title: "First light",
+    text: "Plug the Nano into your computer with its USB cable and start the heatmap with <code>flexitac-heatmap</code>. Squeeze the pad: a bright spot should follow your finger across every row and column. Picture dark or wrong? See <b>Fix</b>.",
+    photos: [{ n: 7, alt: "Labelled photo of an assembled system and the pad with its 24 × 64 mm sensing area" }],
+    clip: { src: "media/clips/first-light.mp4", poster: "media/clips/first-light.jpg", caption: "The live heatmap follows the press · real time" },
+    checks: [
+      { id: "usb", text: "Nano plugged in by USB, flashed in the step before" },
+      { id: "heat", text: "flexitac-heatmap: the spot follows your finger across every row and column" },
     ],
   },
   {
@@ -209,15 +213,6 @@ export const BOM: { id: number; key: string; part: string; share: number; price:
 export const usd = (v: number) => `$${v.toFixed(2)}`;
 export const perSensor = (g?: string) => BOM.filter((b) => !g || b.group === g).reduce((s, b) => s + b.share * b.price, 0);
 
-/** Reading-board parts with their LCSC codes (board BOM csv; R1's code from the guide's JLC screenshot). */
-export const LCSC = [
-  { ref: "FPC1", part: "FFC05001-16SBB124W5M", what: "16-pin, 0.5 mm flat-cable socket: sense lines in. The code is XUNPU's FPC-05F-16PH20, the socket JLCPCB fits", code: "C2856801" },
-  { ref: "FPC2", part: "THD0515-32CL-SN", what: "32-pin, 0.5 mm flat-cable socket: drive lines out", code: "C283153" },
-  { ref: "R1", part: "1206W4F1002T5E", what: `${R1 / 1000} kΩ resistor, the bottom of the voltage divider`, code: "C17902" },
-  { ref: "U2–U5", part: "SN74HC595NSR × 4", what: `Shift registers: ${COLS} drive lines`, code: "C191873" },
-  { ref: "U6", part: "CD74HC4067M96", what: `16-channel multiplexer: ${ROWS} sense lines on ${MUX_OFFSET}–${MUX_OFFSET + ROWS - 1}`, code: "C496123" },
-];
-
 const fpcThick = getFact("fpc_top.thickness").value as number;
 
 export const lesson: Lesson = {
@@ -238,28 +233,48 @@ export const lesson: Lesson = {
     ...(s.clip ? [{ kind: "video" as const, src: s.clip.src, alt: s.clip.caption, caption: s.clip.caption }] : []),
   ]),
   overview: `
-<p>Everything in this course comes down to a pad you can make at a desk. The two
+<p data-step="1" data-covered>Everything in this course comes down to a pad you can make at a desk. The two
 <dfn title="flexible printed circuits">FPCs</dfn> carry the copper lines and are made by a circuit factory; the rest is
 stationery: <dfn title="clear plastic film with glue on one side">lamination sheets</dfn>, a square of Velostat, and
 <dfn>polyimide</dfn> tape, the heat-proof amber tape that electronics people use everywhere. The photos and clips in the
 build checklist come from the authors' hardware guide and video. Tick the boxes as you go; the page remembers them.</p>
+<p data-step="1">This page says what each stop is for. The files, the settings and the commands are in the official handbook,
+<a href="https://flexitac.github.io/doc/get-started/" target="_blank" rel="noopener">Build with FlexiTac</a>, which is kept up to date. Where the two differ, follow the handbook.</p>
 
-${h3("The four steps")}
-<ol>
-  <li><b>Attach each FPC to a lamination sheet and align.</b> The sheet gives the thin circuit a stiff, flat backing.</li>
-  <li><b>Stack the Velostat between them.</b> Centre it on the electrodes and close the sandwich: now it already senses.</li>
-  <li><b>Seal the edges with polyimide.</b> The tape locks the layers so they cannot slide apart in use.</li>
-  <li><b>Connect to the reading board.</b> Each tail's <dfn title="gold-plated contact strips at the end of a flexible circuit">gold fingers</dfn>
-    go into a connector, and flat cables (<dfn title="flat flexible cable">FFCs</dfn>) run to the board.</li>
-</ol>
-<p class="aside" style="margin-top:.75em">The guide says “&lt; 3 mins” per pad; the paper says about 5 minutes. Both assume the parts are already cut.</p>
+${h3("Order the parts", 1)}
+<p>Two things are made to order, both by a PCB service such as JLCPCB: the pair of FPCs and the reading board. You upload
+the design files (<dfn title="the standard file set that describes a circuit board's layers">Gerber files</dfn>, drawings
+of each copper layer) and pick a few options. For the FPCs: a flexible base, ${fpcThick} mm thick, with gold fingers, so
+the tails slide firmly into the connectors. For the board: assembly switched on
+(<dfn title="printed circuit board assembly: the factory also solders the parts on">PCBA</dfn>), so the chips arrive
+soldered. Delivery takes one to two weeks, so order everything at once, with a few spare pads. The handbook's
+<a href="https://flexitac.github.io/doc/get-started/order-parts/" target="_blank" rel="noopener">Order parts</a> page has the files, every setting with a screenshot, and the parts list.</p>
+<p>The Nano is not part of the assembly order. The board has two rows of 15 holes for it; solder the Nano (or two 15-pin
+sockets) in place.
+<span class="badge badge-inferred" title="From the board's drill file; the guide does not show this step">inferred</span></p>
 
-${h3("First light")}
-<p>Plug the Nano into your computer with its USB cable, start the viewer and squeeze the pad: a bright spot should
-follow your finger. A new Nano arrives empty, so the first time it needs the scanning program. The last two cards of the
-build checklist, <b>Flash</b> and <b>Fix</b>, go with the two sections below.</p>
+${h3("What it costs", 1)}
+<p>Prices as printed in the guide's bill of materials, for one pad and one board. “Share” is how much of a pack one sensor uses.</p>
+<div class="table-wrap" style="margin:.75em 0">
+<table class="pin-table">
+  <thead><tr><th scope="col">Part</th><th scope="col">Price</th><th scope="col">Share</th><th scope="col">Per sensor</th></tr></thead>
+  <tbody>${BOM.map((b) => `<tr><td>${b.part}</td><td>${usd(b.price)}</td><td>${b.share}</td><td>${usd(b.share * b.price)}</td></tr>`).join("")}
+  <tr><td><b>Pad</b> · <b>Board</b> · <b>Cables</b></td><td colspan="3"><b>${usd(perSensor("Pad"))}</b> · <b>${usd(perSensor("Board"))}</b> · <b>${usd(perSensor("Cables & tools"))}</b></td></tr></tbody>
+</table></div>
+<p class="foot" style="margin-top:.75em">Source: hardware guide BOM (the guide rounds these to ~$4, ~$30 and ~$10). The “about $30” often
+quoted for a complete unit is the pad, the board and its Nano, without the cables. The guide's first order of 5 assembled boards
+came to $40.41, most of it one-off setup fees, so the price per board drops a lot in bigger orders: the paper (Sec 2.4) quotes a
+bare board at $3.10 for 30 and $2.61 for 1000, and an FPC pair at $3.55 for 30 and $1.36 for 1000. Prices change; check before ordering.</p>
+<p class="foot">Connectors: the guide's video uses compact Adafruit extenders (BOM items 10–11, listed as 20- and 40-pin) that need careful alignment.
+It also suggests an easier, bulkier extender from AliExpress (item 12, $0.55–0.88): pick the 16-pin and 32-pin versions.</p>
 
-${h3("Flash the firmware")}
+${h3("The four steps", 2)}
+<p>Cards 1 to 4 are the guide's own four steps, with its photos and clips: attach each FPC to a lamination sheet, stack the
+Velostat between them, seal the edges, connect to the reading board. The guide says “&lt; 3 mins” per pad; the paper says
+about 5 minutes. Both assume the parts are already cut. The handbook's <a href="https://flexitac.github.io/doc/get-started/fabricate/" target="_blank" rel="noopener">Fabricate a sensor</a> page
+shows the same steps, with tips for a good sensor and what to check before you plug it in.</p>
+
+${h3("Flash the firmware", 6)}
 <p>To <dfn title="copy a program into a microcontroller's memory">flash</dfn> the Nano means to copy the
 <dfn>firmware</dfn>, the scanning program of Lesson 2.6, into its memory over USB. You do it once; the Nano keeps
 the program when unplugged and starts scanning as soon as it gets power. Four settings must match your pad and your
@@ -269,109 +284,38 @@ viewer:</p>
   <li><code>COLUMN_COUNT ${COLS}</code>: how many drive lines (<i>columns</i>).</li>
   <li><code>MUX_CHANNEL_OFFSET ${MUX_OFFSET}</code>: the pad's first sense line sits on multiplexer channel ${MUX_OFFSET},
     so the ${ROWS} lines are channels ${MUX_OFFSET}–${LAST_CH}.</li>
-  <li><code>BAUD_RATE ${BAUD_TXT}</code>: the <dfn>baud</dfn> rate, the speed of the USB serial link.</li>
+  <li><code>BAUD_RATE ${BAUD_TXT}</code>: the <dfn>baud</dfn> rate, the speed of the serial line from the Nano's chip to its USB converter. One ${2 + ROWS * COLS}-byte frame takes about 2 ms at that speed, so ${FRAME_HZ} frames a second fit easily.</li>
 </ul>
-<p style="margin-top:.75em">PyFlexiTac's defaults are exactly these, so the short route needs no options.</p>
-<p><b>Route A · PyFlexiTac (recommended)</b></p>
-<ol>
-  <li>Install Python 3, then <code>pip install "flexitac[examples]"</code>. This gives you <code>flexitac-flash</code>,
-    <code>flexitac-stream</code>, <code>flexitac-heatmap</code> and <code>flexitac-find-port</code>.</li>
-  <li>Install <dfn title="the Arduino command-line tool that compiles and uploads sketches">arduino-cli</dfn>, then once:
-    <code>arduino-cli core update-index</code> and <code>arduino-cli core install arduino:avr</code> (the support package for the Nano's chip).</li>
-  <li>Plug the Nano in and run <code>flexitac-flash</code>. It fills the four settings into its firmware template, compiles
-    it and uploads it.</li>
-  <li>If it says <i>no Arduino board detected</i>, name the port and the board yourself:
-    <code>flexitac-flash --port /dev/ttyUSB0 --fqbn arduino:avr:nano</code>. The <dfn title="fully qualified board name">FQBN</dfn>
-    is arduino-cli's name for a board type.</li>
-</ol>
-<p><b>Route B · Arduino IDE</b></p>
-<ol>
-  <li>Open the ${ROWS}-row sketch: PyFlexiTac's <code>flexitac/firmware/template.ino</code> already holds the four settings.
-    (The hardware repo's <code>32_16_fast.ino</code> is the 16-row version; if you use it, change its settings to match.)</li>
-  <li><b>Tools → Board → Arduino AVR Boards → Arduino Nano</b>, and <b>Tools → Port</b>: <code>/dev/ttyUSB0</code> on Linux,
-    <code>COM3</code> or similar on Windows, <code>/dev/cu.usbserial-…</code> on macOS.</li>
-  <li>Click <b>Upload</b> and wait for <i>Done uploading</i>. If it fails with <i>not in sync</i>, choose
-    <b>Tools → Processor → ATmega328P (Old Bootloader)</b> and try again ${ext}. The <dfn>bootloader</dfn> is the tiny
-    program on the Nano that accepts new firmware; many Nanos, especially clones, have the old one. (With
-    <code>flexitac-flash</code>: <code>--fqbn arduino:avr:nano:cpu=atmega328old</code>.)</li>
-</ol>
-<p style="margin-top:.75em"><b>Check it.</b> Run <code>flexitac-stream --port /dev/ttyUSB0</code>: <b>fps</b> settles near
-${FRAME_HZ}, <b>raw_max</b> is small at rest and jumps when you press. Then <code>flexitac-heatmap --port /dev/ttyUSB0</code>.
+<p>PyFlexiTac's defaults are exactly these. Its <code>flexitac-flash</code> fills them into the firmware template, compiles it
+and uploads it; it needs Python 3.11 or newer and
+<dfn title="the Arduino command-line tool that compiles and uploads sketches">arduino-cli</dfn>. The Arduino IDE does the
+same by hand, with PyFlexiTac's <code>template.ino</code>. The handbook has both, step by step:
+<a href="https://flexitac.github.io/doc/get-started/stream/#flash" target="_blank" rel="noopener">Flash the reading board</a> and <a href="https://flexitac.github.io/doc/get-started/pyflexitac/#flexitac-flash" target="_blank" rel="noopener">Flash from the command line</a>.</p>
+<p>Two things trip people up. Many Nanos, especially clones, carry the old <dfn>bootloader</dfn>, the tiny program on the
+Nano that accepts new firmware. If the upload fails with <i>not in sync</i>, choose <b>ATmega328P (Old Bootloader)</b> in
+the IDE, or add <code>--fqbn arduino:avr:nano:cpu=atmega328old</code> to <code>flexitac-flash</code> ${ext}. And the
+hardware repo's <code>32_16_fast.ino</code> is the 16-row version: it sends frames of ${2 + 16 * COLS} bytes, and on this
+pad its first ${MUX_OFFSET} rows stay dark. If you flash it, leave it at 16 rows and read it with <code>--rows 16</code>;
+do not change <code>ROW_COUNT</code> alone.</p>
+
+${h3("First light", 7)}
+<p>Plug the Nano into your computer with its USB cable, start the viewer and squeeze the pad: a bright spot should follow
+your finger across every row and column. <code>flexitac-stream</code> prints the numbers: <b>fps</b> settles near
+${FRAME_HZ}, and <b>raw_max</b> is small at rest and jumps when you press. <code>flexitac-heatmap</code> shows the picture.
 Don't check with the IDE's Serial Monitor: the frames are raw bytes, so it shows gibberish, and while it is open no other
-program can use the port.</p>
+program can use the port. The commands are in the handbook's <a href="https://flexitac.github.io/doc/get-started/stream/#first-signal" target="_blank" rel="noopener">See the first signal</a>.</p>
 
-${h3("When the picture looks wrong")}
+${h3("When the picture looks wrong", 8)}
 <p>Problems come in two kinds. Either no frames reach the computer (the program, the port or the speed), or frames
-arrive and the picture is wrong (the cables and the pad). The usual suspects:</p>
-<ul>
-  <li><b>No serial port, or the wrong one.</b> <code>flexitac-find-port</code> asks you to unplug the board and names the port
-    that disappears. On Linux, <i>Permission denied</i> means your user isn't in the <code>dialout</code> group yet:
-    <code>sudo usermod -aG dialout "$USER"</code>, then log out and in again. No port at all: try another USB cable (some
-    carry power only) and socket ${ext}.</li>
-  <li><b>Wrong baud: fps is 0, or a <code>TimeoutError</code>.</b> The viewer finds no frames. Both sides must use
-    ${BAUD_TXT} baud, and the rows and columns you give the viewer must match what you flashed.</li>
-  <li><b>Frames out of step.</b> Every frame starts with the header <code>${HDR}</code>; the viewer finds it and takes the
-    next rows × columns bytes as one picture. Expecting a different frame size from the one the board sends (for example
-    the hardware repo's 16-row viewer on the ${ROWS}-row firmware), it cuts the stream in the wrong places and the picture
-    gets extra or shifted rows ${inf}.</li>
-  <li><b>Everything reads 0</b> (or everything 255), pressed or not, while frames arrive: PyFlexiTac's README calls a flat 0
-    or flat 255 <b>a wiring issue, not a flashing issue</b>. Reseat both flat cables and both pad tails: fully in, contacts
-    facing the connector's contacts, latches closed. A cable in upside down, or a tail not pushed home, is the likely
-    culprit ${inf}.</li>
-  <li><b>One dead row or column.</b> Each row of the picture is one sense line, each column one drive line, so a row or
-    column that never changes points at that one line: a contact in a connector, a cable in at a slant, or a cracked trace
-    ${inf}.</li>
-  <li><b>Everything bright</b> with nothing on the pad. The viewer learns each crossing's resting value when it starts. If
-    the pad is bent, clamped or squeezed afterwards (a taut cable or tail pulling on its edge counts), everything reads
-    above rest and the map lights up. Lay it flat, cables slack, and restart the viewer ${inf}.</li>
-</ul>
-<p class="aside">The checklist's <b>Fix</b> card is a Troubleshooter for these and a few more (no board detected, the old
-bootloader, a mux offset left at 0). Its pictures are computed: the shared scan model plays the firmware against a pad
-wired as the symptom says, and the real viewer code reads the bytes.</p>
-
-${h3("Order the FPCs")}
-<p>FPCs come from a PCB service such as JLCPCB. You send it <dfn title="the standard file set that describes a circuit board's layers">Gerber files</dfn>,
-a zip of drawings of each copper layer, and pick options on its quote page. The guide's steps:</p>
-<ol>
-  <li>Upload <code>Gerber_Top_FPC_2026-03-02.zip</code>. Base material: <b>Flex</b>. Thickness: <b>${fpcThick} mm</b>.</li>
-  <li>High-spec options: <b>Gold fingers: Yes</b>, gold finger thickness <b>0.3 mm</b>, so the tails slide firmly into the connectors.</li>
-  <li>Repeat with <code>Gerber_Bottom_FPC_2026-03-02.zip</code>. The guide's quote for 100 of each was $133.32 + $123.98, about
-    <b>$2.57 per pair</b>.</li>
-</ol>
-
-${h3("Order the reading board, assembled")}
-<p><dfn title="printed circuit board assembly: the factory also solders the parts on">PCBA</dfn> means the factory solders the chips on for you.
-You send three files: the Gerber zip, the <dfn title="bill of materials: the list of parts">BOM</dfn>, and the pick-and-place file that says where each part sits.</p>
-<ol>
-  <li>Upload <code>Gerber_16_32.zip</code> and switch on <b>PCB Assembly</b> near the bottom of the quote page.</li>
-  <li>Upload <code>BOM_05mm_FFC_16_32_1mux_4sr_2025-11-01.csv</code> and <code>PickAndPlace_PCB_05mm_FFC_16_32_1mux_4sr_2025-11-01.csv</code>.
-    Check that all five parts are matched and in stock:</li>
-</ol>
-<div class="table-wrap" style="margin:.75em 0">
-<table class="pin-table">
-  <thead><tr><th scope="col">Ref</th><th scope="col">Part</th><th scope="col">LCSC</th></tr></thead>
-  <tbody>${LCSC.map((p) => `<tr><td>${p.ref}</td><td>${p.part}<br><span class="foot">${p.what}</span></td><td><code>${p.code}</code></td></tr>`).join("")}</tbody>
-</table></div>
-<ol start="3">
-  <li>Review the assembly preview and the 3D render: every chip should sit on its pads.</li>
-  <li>The guide's order of 5 boards came to <b>$40.41</b> ($2.00 for the boards, $38.41 for assembly), delivered in about a week.
-    Most of that is one-off fees (setup $8.12, extended-component fee $12.16), so the price per board drops a lot in bigger orders.</li>
-</ol>
-<p style="margin-top:.75em">The Nano is not part of the assembly order. The board has two rows of 15 holes for it; solder the Nano (or two 15-pin sockets) in place.
-<span class="badge badge-inferred" title="From the board's drill file; the guide does not show this step">inferred</span></p>
-
-${h3("What it costs")}
-<p>Prices as printed in the guide's bill of materials, for one pad and one board. “Share” is how much of a pack one sensor uses.</p>
-<div class="table-wrap" style="margin:.75em 0">
-<table class="pin-table">
-  <thead><tr><th scope="col">Part</th><th scope="col">Price</th><th scope="col">Share</th><th scope="col">Per sensor</th></tr></thead>
-  <tbody>${BOM.map((b) => `<tr><td>${b.part}</td><td>${usd(b.price)}</td><td>${b.share}</td><td>${usd(b.share * b.price)}</td></tr>`).join("")}
-  <tr><td><b>Pad</b> · <b>Board</b> · <b>Cables</b></td><td colspan="3"><b>${usd(perSensor("Pad"))}</b> · <b>${usd(perSensor("Board"))}</b> · <b>${usd(perSensor("Cables & tools"))}</b></td></tr></tbody>
-</table></div>
-<p class="foot" style="margin-top:.75em">Source: hardware guide BOM (the guide rounds these to ~$4, ~$30 and ~$10). The paper (Sec 2.4) quotes an FPC pair at $3.55 for 30 units
-and $1.36 for 1000, a bare board at $3.10 for 30 and $2.61 for 1000, and about $30 for a complete unit. Prices change; check before ordering.</p>
-<p class="foot">Connectors: the guide's video uses compact Adafruit extenders (BOM items 10–11, listed as 20- and 40-pin) that need careful alignment.
-It also suggests an easier, bulkier extender from AliExpress (item 12, $0.55–0.88): pick the 16-pin and 32-pin versions.</p>`,
+arrive and the picture is wrong (the cables and the pad). The checklist's <b>Fix</b> card is a troubleshooter for the
+usual ones. Its pictures are computed: the shared scan model plays the firmware against a pad wired as the symptom says,
+and the real viewer code reads the bytes.</p>
+<p>Two of its cases explain themselves once you know how the pad is read. Each row of the picture is one sense line and
+each column one drive line (the viewer lays the pad on its side; the earlier lessons drew it standing up), so a row or
+column that never changes points at that one line: a contact in a connector, a cable in at a slant, or a cracked trace
+${inf}. And a map that is bright all over with nothing on the pad means the viewer learned the resting values while the
+pad was bent, clamped or pulled by a taut cable. Lay it flat, cables slack, and restart the viewer ${inf}.</p>
+<p>For anything else, the handbook's <a href="https://flexitac.github.io/doc/get-started/troubleshooting/" target="_blank" rel="noopener">Troubleshooting</a> page starts from what you see on the screen.</p>`,
   wiring: {
     intro: "Step 4 in detail, and the USB cable for flashing and streaming: what plugs into what.",
     rows: [
@@ -381,7 +325,7 @@ It also suggests an easier, bulkier extender from AliExpress (item 12, $0.55–0
       { from: "32-pin FFC", to: "Board FPC2", note: `The four shift registers' ${COLS} outputs.` },
       { from: "Arduino Nano", to: "Computer, Mini-USB cable", note: "Power in, frames out; the same cable flashes the firmware. The pad can stay plugged in while you flash." },
     ],
-    foot: `Which finger lands on which socket pin depends on how each cable is turned; the materials don't say, so that mapping is marked <i>inferred</i>. If the heatmap shows touches shifted by 4 rows, a dead row or nothing at all, see <b>When the picture looks wrong</b> in the Overview, or the checklist's <b>Fix</b> card.`,
+    foot: `Which finger lands on which socket pin depends on how each cable is turned; the materials don't say, so that mapping is marked <i>inferred</i>. If the heatmap shows touches shifted by 4 rows, a dead row or nothing at all, see the last stop, <b>When the picture looks wrong</b>, or the checklist's <b>Fix</b> card.`,
   },
   code: {
     lang: "python",
@@ -396,7 +340,7 @@ print(f"{n} × \${each:.2f} = \${n * each:.2f}")`,
     params: [{ name: "n", label: "Sensors", min: 1, max: 100, step: 1, value: 2 }],
     notes: [
       "Each entry is the guide's price times the share one sensor uses: a 5-pack of cables at 0.2, a sheet of Velostat at 0.05.",
-      "Every sensor here gets its own reading board and Nano, which is most of the cost. Ordering many boards at once lowers the board price a lot (see the paper's numbers in the Overview).",
+      "Every sensor here gets its own reading board and Nano, which is most of the cost. Ordering many boards at once lowers the board price a lot (see the paper's numbers under What it costs, at the first stop).",
     ],
     pureRun: true,
     run(p) {
@@ -419,7 +363,7 @@ print(f"{n} × \${each:.2f} = \${n * each:.2f}")`,
     fact("cost.fpcPair", "FPC pair (BOM)"),
     { label: "Board PCBA, 5 boards", value: "$40.41 total", src: `${GUIDE} Reading Board Manufacturing Guide Step 4 (screenshot image5)`, note: "Delivery about one week" },
     fact("cost.nano", "Arduino Nano (BOM)"),
-    fact("cost.unit", "Complete unit", { value: (v) => `~$${v}` }),
+    fact("cost.unit", "Complete unit", { value: (v) => `~$${v}`, note: `The pad, the board and its Nano; with cables and tools about ${usd(perSensor())} at the guide's prices` }),
     fact("velostat.thickness", "Velostat"),
     fact("pad.activeArea", "Sensing area"),
     fact("board.headerHoles", "Nano header holes", { note: "Two rows of 15" }),
@@ -436,6 +380,22 @@ print(f"{n} × \${each:.2f} = \${n * each:.2f}")`,
     { label: "Flat 0 or flat 255", value: "a wiring issue, not a flashing issue", src: "refs/web/ext/pyflexitac.md (PyFlexiTac README, flexitac-stream)" },
     { label: "No frames (fps 0, TimeoutError)", value: "rows, columns and baud must match what you flashed", src: "refs/web/ext/pyflexitac.md; refs/fw/pyflexitac/sensor.py (read_timeout_s 5.0)" },
   ],
+  goal: `Make a working pad at your desk, connect it, and know what to check when the picture looks wrong.`,
+  walk: [
+    { title: `Lay out the parts`, note: `Only the two <dfn>FPCs</dfn> need a circuit factory, because they carry the copper lines. Everything else is ordinary stationery. Each part becomes one layer of the sandwich you took apart in lesson 1.2.`, keep: `Two parts are made to order; the rest you can buy anywhere.` },
+    { title: `Attach each FPC to a lamination sheet`, no: "1", note: `Each FPC is stuck onto its own lamination sheet, plain side down, and lined up by its corners. The copper has to stay bare, because it must touch the Velostat. The alignment you get now decides whether all ${ROWS * COLS} crossings meet later.`, keep: `Plain side onto the glue, and line the corners up now.` },
+    { title: `Stack the Velostat between them`, no: "2", note: `The Velostat goes between the two prepared sheets, centred over the copper lines, and the second FPC goes on copper side down. As soon as the sandwich is closed, the pad already senses.`, keep: `The pad works once the Velostat touches both copper faces.` },
+    { title: `Seal the edges with polyimide`, no: "3", note: `Polyimide tape around the border locks the layers so they cannot slide apart. It is the same amber plastic the FPCs are made of, so it is thin, strong and heat-proof.`, keep: `The seal is for a pad that lasts, not for sensing.` },
+    { title: `Connect to the reading board`, no: "4", note: `Each tail's gold fingers slide into a connector, and flat cables carry the lines to the board: the 16-pin cable takes the ${ROWS} sense lines to the socket marked FPC1, the 32-pin cable takes the ${COLS} drive lines to FPC2.`, keep: `A tail in at a slant shows up later as one dead row or column.` },
+    { title: `Flash the firmware`, note: `A new Nano arrives empty. To <dfn>flash</dfn> it is to copy the scanning program into its memory over USB. You do it once; the Nano keeps the program and scans whenever it has power.`, keep: `flexitac-flash fills in the four settings for you.` },
+    { title: `First light`, note: `Plug in the Nano, start the viewer and squeeze the pad. A bright spot that follows your finger across every row and column means every layer, tail and cable is right.`, keep: `The picture is the test.` },
+    { title: `When the picture looks wrong`, note: `Problems come in two kinds: no frames reach the computer (the program, the port or the speed), or frames arrive and the picture is wrong (the cables and the pad).`, keep: `First ask whether frames arrive; that splits every problem in two.` },
+  ],
+  check: [
+    { q: 1, step: 3, whyNot: `The pad senses before the tape goes on. Ask what could go wrong with loose layers after weeks of use.` },
+    { q: 0, step: 4, whyNot: `The ${COLS} drive lines need the wide cable. That leaves which cable for the ${ROWS} sense lines?` },
+    { q: 4, step: 7, whyNot: `Frames arrive, so the program, the port and the speed are fine. That leaves the other half of the problems.` },
+  ],
   quiz: [
     {
       q: "Which flat cable carries the sense lines to the board?",
@@ -445,7 +405,7 @@ print(f"{n} × \${each:.2f} = \${n * each:.2f}")`,
     },
     {
       q: "What is the polyimide seal in step 3 for?",
-      choices: ["It makes the pad sense pressure", "It keeps the layers from sliding so the pad lasts in real use", "It insulates the gold fingers", "It sets the baseline"],
+      choices: ["It makes the pad sense pressure", "It keeps the layers from sliding so the pad lasts in real use", "It insulates the gold fingers", "It holds the flat cables in place"],
       answer: 1,
       why: "The sandwich already senses after step 2. The guide adds the seal to make it robust enough for real experiments.",
     },

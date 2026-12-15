@@ -92,7 +92,7 @@ const together = async () => {
   const s = await st();
   return s ? Object.values(s.shares).every((v) => v < 0.01) : null;
 };
-const kicker = () => evaluate(`document.querySelector('.steps-kicker')?.textContent.trim()`);
+const kicker = () => evaluate(`(() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })()`);
 
 await b.goto(`${BASE}#/lesson/the-sandwich`);
 const opened = await until(`window.__focus && window.__focus.ring && ${cardOn}`, 15000);
@@ -226,7 +226,7 @@ if (W < 1024 || H < 640) {
   }
   const g1 = await goBox();
   await click(...centre(g1));
-  await until(`/Step 2 of 5/.test(document.querySelector('.steps-kicker')?.textContent || '')`, 4000);
+  await until(`/Step 2 of 5/.test((() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })() || '')`, 4000);
   await sleep(1500);
   const g2 = await goBox();
   const sb2 = await elBox(".stage-body");

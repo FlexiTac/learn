@@ -2,17 +2,16 @@
 // The numbers and prices come from the English lesson's own tables (BOM, LCSC) and the shared data.
 // The build checklist's cards (BUILD in the English lesson) are in ./_build.ts (BUILD_ZH, read by the widget); the
 // media list below takes their photo and clip words from there.
-import { BAUD, COLS, FRAME_HZ, HEADER, MUX_OFFSET, R1, ROWS } from "@shared/data/constants.mjs";
+import { BAUD, COLS, FRAME_HZ, MUX_OFFSET, ROWS } from "@shared/data/constants.mjs";
 import { getFact, num } from "../../content/facts";
 import type { LessonZh } from "../../i18n/localize";
-import { BOM, BUILD, LCSC, perSensor, usd } from "../12-build-your-own";
+import { BOM, BUILD, perSensor, usd } from "../12-build-your-own";
 import { BUILD_ZH } from "./_build";
 
 const h3 = (t: string) => `<h3 class="section-title" style="margin:1.6em 0 .3em">${t}</h3>`;
 const BUILD_MIN = num("build.time");
 const BAUD_TXT = BAUD.toLocaleString("en-US");
 const LAST_CH = MUX_OFFSET + ROWS - 1;
-const HDR = HEADER.map((b) => b.toString(16).toUpperCase()).join(" ");
 const inf = '<span class="badge badge-inferred" title="根据固件、查看器和共享模型推断，资料中没有写明">推断</span>';
 const ext = '<span class="badge badge-external" title="来自 FlexiTac 资料之外">外部</span>';
 /** A badge and the full stop after it never part at a line end. */
@@ -33,15 +32,6 @@ const BOM_PART: Record<number, string> = {
   10: "20 针 FFC 转接板（Adafruit 5203）",
   11: "40 针 FFC 转接板（Adafruit 4523）",
 };
-/** The reading-board parts' jobs (the English LCSC table, by its ref). */
-const LCSC_WHAT: Record<string, string> = {
-  FPC1: "16 针、0.5 mm 扁平排线插座：感应线从这里进来。这个编号对应的是 XUNPU 的 FPC-05F-16PH20，JLCPCB 实际焊上的就是它",
-  FPC2: "32 针、0.5 mm 扁平排线插座：驱动线从这里出去",
-  R1: `${R1 / 1000} kΩ 电阻，分压电路（voltage divider）中下面的那个电阻`,
-  "U2–U5": `移位寄存器：${COLS} 条驱动线`,
-  U6: `16 通道多路选择器：${ROWS} 条感应线在通道 ${MUX_OFFSET}–${MUX_OFFSET + ROWS - 1}`,
-};
-
 const pick = (z: string | undefined | null, en: string) => (z && z.trim() ? z : en);
 
 export const zh: LessonZh = {
@@ -65,79 +55,11 @@ export const zh: LessonZh = {
   }),
   overview: `
 <p>这门课讲的一切，最后都落到一块你在书桌上就能做出来的传感垫上。两张 <dfn data-term="fpc">FPC（柔性电路板）</dfn>承载铜线，由电路板工厂制造；其余的都是文具：<dfn data-term="laminating-sheet">覆膜（laminating sheet）</dfn>、一小块 Velostat，以及<dfn data-term="polyimide">聚酰亚胺胶带（polyimide tape）</dfn>，也就是电子工程师到处都在用的那种耐热的琥珀色胶带。制作清单里的照片和短视频来自作者的硬件指南和视频。边做边勾选方框，页面会记住你的进度。</p>
+<p>这一页讲的是每一站为什么要这样做。要用的文件、设置和命令都在官方手册 <a href="https://flexitac.github.io/doc/get-started/" target="_blank" rel="noopener">Build with FlexiTac</a> 里，手册会持续更新。两边不一致时，请按手册来。</p>
 
-${h3("四个步骤")}
-<ol>
-  <li><b>把每张 FPC 贴到一张覆膜上并对齐。</b>覆膜给薄薄的电路一个平整、挺括的背衬。</li>
-  <li><b>把 Velostat 夹在两者之间。</b>把它放在电极（electrode）的正中，合上三明治：现在它已经能感知了。</li>
-  <li><b>用聚酰亚胺胶带封边。</b>胶带把各层固定住，使用时不会滑开。</li>
-  <li><b>接到读取板（reading board）。</b>每条尾线的<dfn data-term="gold-fingers">金手指（gold fingers）</dfn>插进一个连接器，再用扁平的 <dfn data-term="ffc">FFC 排线（flat flexible cable）</dfn>连到读取板。</li>
-</ol>
-<p class="aside" style="margin-top:.75em">指南说每块传感垫“&lt; 3 mins”；论文说大约 5 分钟。两者都假设零件已经裁好。</p>
-
-${h3("第一次点亮")}
-<p>用 USB 线把 Nano 接到电脑，启动查看器，捏一捏传感垫：应该有一个亮点跟着你的手指走。新买的 Nano 里是空的，所以第一次要先装上扫描程序。制作清单的最后两张卡片<b>烧录</b>和<b>排错</b>，分别对应下面两节。</p>
-
-${h3("烧录固件")}
-<p><dfn data-term="flash">烧录（flash）</dfn> Nano，就是通过 USB 把<dfn data-term="firmware">固件（firmware）</dfn>，也就是第 2.6 课里的扫描程序，复制到它的存储器里。只需要做一次：拔掉电源后程序还在，Nano 一通电就开始扫描。有四个设置必须和你的传感垫、查看器一致：</p>
-<ul>
-  <li><code>ROW_COUNT ${ROWS}</code>：要读多少条感应线（sense line）。固件把感应线叫作 <i>rows</i>，即“行”。</li>
-  <li><code>COLUMN_COUNT ${COLS}</code>：要读多少条驱动线（drive line），即“列”（<i>columns</i>）。</li>
-  <li><code>MUX_CHANNEL_OFFSET ${MUX_OFFSET}</code>：传感垫的第一条感应线在多路选择器（multiplexer，简称 mux）的通道 ${MUX_OFFSET} 上，所以 ${ROWS} 条线是通道 ${MUX_OFFSET}–${LAST_CH}。</li>
-  <li><code>BAUD_RATE ${BAUD_TXT}</code>：<dfn data-term="baud">波特率（baud rate）</dfn>，也就是 USB 串口通信的速度。</li>
-</ul>
-<p style="margin-top:.75em">PyFlexiTac 的默认值正是这些，所以走捷径时不需要加任何选项。</p>
-<p><b>方法 A · PyFlexiTac（推荐）</b></p>
-<ol>
-  <li>安装 Python 3，然后运行 <code>pip install "flexitac[examples]"</code>。这样你就有了 <code>flexitac-flash</code>、<code>flexitac-stream</code>、<code>flexitac-heatmap</code> 和 <code>flexitac-find-port</code>。</li>
-  <li>安装 <dfn data-term="arduino-cli">arduino-cli</dfn>，然后执行一次 <code>arduino-cli core update-index</code> 和 <code>arduino-cli core install arduino:avr</code>（这是 Nano 芯片的支持包）。</li>
-  <li>插上 Nano，运行 <code>flexitac-flash</code>。它把四个设置填进固件模板，编译，再上传。</li>
-  <li>如果它提示 <i>no Arduino board detected</i>（没有检测到 Arduino 板），就自己指定端口和板卡：<code>flexitac-flash --port /dev/ttyUSB0 --fqbn arduino:avr:nano</code>。<dfn data-term="fqbn">FQBN（板卡全名）</dfn>是 arduino-cli 给每种板卡起的名字。</li>
-</ol>
-<p><b>方法 B · Arduino IDE</b></p>
-<ol>
-  <li>打开 ${ROWS} 行的程序：PyFlexiTac 的 <code>flexitac/firmware/template.ino</code> 已经写好了四个设置。（硬件仓库里的 <code>32_16_fast.ino</code> 是 16 行的版本；如果用它，要把设置改成一致。）</li>
-  <li>选 <b>Tools → Board → Arduino AVR Boards → Arduino Nano</b>，再选 <b>Tools → Port</b>：Linux 上是 <code>/dev/ttyUSB0</code>，Windows 上是 <code>COM3</code> 之类，macOS 上是 <code>/dev/cu.usbserial-…</code>。</li>
-  <li>点击 <b>Upload</b>，等到出现 <i>Done uploading</i>。如果失败并提示 <i>not in sync</i>，就选 <b>Tools → Processor → ATmega328P (Old Bootloader)</b>，再试一次 ${nw(`${ext}。`)}<dfn data-term="bootloader">引导程序（bootloader）</dfn>是 Nano 上一个很小的程序，负责接收新固件；很多 Nano，尤其是兼容板，用的是旧版引导程序。（用 <code>flexitac-flash</code> 时加上 <code>--fqbn arduino:avr:nano:cpu=atmega328old</code>。）</li>
-</ol>
-<p style="margin-top:.75em"><b>检查一下。</b>运行 <code>flexitac-stream --port /dev/ttyUSB0</code>：<b>fps</b> 会稳定在 ${FRAME_HZ} 左右，<b>raw_max</b> 静止时很小，一按就跳高。然后运行 <code>flexitac-heatmap --port /dev/ttyUSB0</code>。不要用 IDE 的 Serial Monitor（串口监视器）来检查：帧是原始字节，所以它只会显示乱码；而且它开着的时候，别的程序都用不了这个端口。</p>
-
-${h3("画面不对时")}
-<p>问题分两类：要么没有帧到达电脑（程序、端口或速率的问题），要么帧到了但画面不对（排线和传感垫的问题）。常见的嫌疑有：</p>
-<ul>
-  <li><b>没有串口，或者串口选错了。</b><code>flexitac-find-port</code> 会让你拔掉读取板，然后告诉你消失的是哪个端口。在 Linux 上，<i>Permission denied</i>（权限被拒绝）说明你的用户还不在 <code>dialout</code> 组里：运行 <code>sudo usermod -aG dialout "$USER"</code>，然后注销再登录。如果完全没有端口：换一根 USB 线（有些线只能充电）和一个 USB 口试试 ${nw(`${ext}。`)}</li>
-  <li><b>波特率不对：fps 为 0，或者出现 <code>TimeoutError</code>。</b>查看器找不到帧。两边都必须用 ${BAUD_TXT} baud，而且你告诉查看器的行数和列数，必须和烧录进去的一致。</li>
-  <li><b>帧对不齐。</b>每一帧都以帧头 <code>${HDR}</code> 开头；查看器找到它，再把后面“行数 × 列数”个字节当作一幅图像。如果它期望的帧大小和读取板发送的不一样（比如用硬件仓库的 16 行查看器去读 ${ROWS} 行的固件），它就会在错误的位置切开数据流，画面上就会多出几行，或者整行错位 ${nw(`${inf}。`)}</li>
-  <li><b>所有读数都是 0</b>（或者都是 255），按不按都一样，而帧在正常到达：PyFlexiTac 的 README 说，全是 0 或全是 255 是<b>接线问题，不是烧录问题</b>。重新插好两根扁平排线和传感垫的两条尾线：完全插到底，触点对着连接器的触点，卡扣扣好。排线插反了，或者尾线没插到底，最可能是罪魁祸首 ${nw(`${inf}。`)}</li>
-  <li><b>有一行或一列是死的。</b>画面的每一行是一条感应线，每一列是一条驱动线，所以某一行或某一列一直不变，说明问题出在那一条线上：连接器里的一个触点、一根插歪的排线，或者一条断裂的走线 ${nw(`${inf}。`)}</li>
-  <li><b>传感垫上什么都没有，却全部发亮。</b>查看器启动时会记住每个交叉点的静止值。如果之后传感垫被弯折、夹住或挤压（排线或尾线绷紧、拉扯它的边缘也算），所有读数都会高于静止值，整张图就亮起来。把它放平，让排线松弛，然后重启查看器 ${nw(`${inf}。`)}</li>
-</ul>
-<p class="aside">清单里的<b>排错</b>卡片是一个故障排查器，能处理这些问题，还有另外几个（没有检测到板子、旧版引导程序、mux 偏移量留成了 0）。它的画面是算出来的：共享的扫描模型让固件对着一块按症状接线的传感垫运行，再由真实的查看器代码读取这些字节。</p>
-
-${h3("订购 FPC")}
-<p>FPC 由 JLCPCB 之类的 PCB 工厂制造。你把 <dfn data-term="gerber">Gerber 文件</dfn>发给它（一个压缩包，里面是每一层铜的图纸），再在报价页面上选好选项。指南的步骤是：</p>
-<ol>
-  <li>上传 <code>Gerber_Top_FPC_2026-03-02.zip</code>。基材（Base material）：<b>Flex</b>。厚度：<b>${fpcThick} mm</b>。</li>
-  <li>高级选项：<b>Gold fingers: Yes</b>，金手指厚度 <b>0.3 mm</b>，这样尾线才能稳稳地插进连接器。</li>
-  <li>对 <code>Gerber_Bottom_FPC_2026-03-02.zip</code> 重复一遍。指南里两种各订 100 张的报价是 $133.32 + $123.98，约合<b>每对 $2.57</b>。</li>
-</ol>
-
-${h3("订购已组装好的读取板")}
-<p><dfn data-term="pcba">PCBA（贴片成品板）</dfn>的意思是工厂替你把芯片焊好。你要发送三个文件：Gerber 压缩包、<dfn data-term="bom">BOM（物料清单）</dfn>，以及说明每个零件位置的贴片坐标文件（pick-and-place）。</p>
-<ol>
-  <li>上传 <code>Gerber_16_32.zip</code>，并在报价页面靠下的位置打开 <b>PCB Assembly</b>。</li>
-  <li>上传 <code>BOM_05mm_FFC_16_32_1mux_4sr_2025-11-01.csv</code> 和 <code>PickAndPlace_PCB_05mm_FFC_16_32_1mux_4sr_2025-11-01.csv</code>。检查五个零件都已匹配，并且有货：</li>
-</ol>
-<div class="table-wrap" style="margin:.75em 0">
-<table class="pin-table">
-  <thead><tr><th scope="col">位号</th><th scope="col">零件</th><th scope="col">LCSC</th></tr></thead>
-  <tbody>${LCSC.map((p) => `<tr><td style="white-space:nowrap">${p.ref}</td><td>${p.part}<br><span class="foot">${pick(LCSC_WHAT[p.ref], p.what)}</span></td><td><code style="white-space:nowrap">${p.code}</code></td></tr>`).join("")}</tbody>
-</table></div>
-<ol start="3">
-  <li>检查组装预览和 3D 渲染图：每个芯片都应该落在自己的焊盘上。</li>
-  <li>指南里订购 5 块板共花了 <b>$40.41</b>（板子 $2.00，组装 $38.41），大约一周送达。其中大部分是一次性费用（工程费 $8.12，扩展元件费 $12.16），所以订得越多，每块板的价格就降得越多。</li>
-</ol>
-<p style="margin-top:.75em">Nano 不在组装订单里。读取板上为它留了两排孔，每排 15 个；把 Nano（或者两排 15 针的排母）焊上去即可。<span class="badge badge-inferred" title="来自读取板的钻孔文件；指南没有展示这一步">推断</span></p>
+${h3("订购零件")}
+<p>有两样东西要定做，都交给 JLCPCB 之类的 PCB 工厂：一对 FPC 和一块读取板（reading board）。你上传设计文件（<dfn data-term="gerber">Gerber 文件</dfn>，也就是每一层铜的图纸），再选几个选项。FPC 要选柔性基材、厚 ${fpcThick} mm、带金手指，这样尾线才能稳稳地插进连接器。读取板要打开组装（<dfn data-term="pcba">PCBA（贴片成品板）</dfn>），芯片到手时就已经焊好。交货要一到两周，所以请一次下齐，并多订几块备用的传感垫。手册的 <a href="https://flexitac.github.io/doc/get-started/order-parts/" target="_blank" rel="noopener">Order parts</a> 一页有要下载的文件、每个选项的截图和零件清单。</p>
+<p>Nano 不在组装订单里。读取板上为它留了两排孔，每排 15 个；把 Nano（或者两排 15 针的排母）焊上去即可。<span class="badge badge-inferred" title="来自读取板的钻孔文件；指南没有展示这一步">推断</span></p>
 
 ${h3("要花多少钱")}
 <p>价格按指南物料清单上印的为准，算的是一块传感垫加一块读取板。“份额”是一个传感器用掉一包的多少。</p>
@@ -147,8 +69,30 @@ ${h3("要花多少钱")}
   <tbody>${BOM.map((b) => `<tr><td>${pick(BOM_PART[b.id], b.part)}</td><td>${usd(b.price)}</td><td>${b.share}</td><td>${usd(b.share * b.price)}</td></tr>`).join("")}
   <tr><td><b>传感垫</b> · <b>读取板</b> · <b>排线</b></td><td colspan="3"><b>${usd(perSensor("Pad"))}</b> · <b>${usd(perSensor("Board"))}</b> · <b>${usd(perSensor("Cables & tools"))}</b></td></tr></tbody>
 </table></div>
-<p class="foot" style="margin-top:.75em">来源：硬件指南的 BOM（指南把这三项取整为约 $4、约 $30 和约 $10）。论文（第 2.4 节）给出的价格是：FPC 一对，30 件时 $3.55，1000 件时 $1.36；裸板，30 件时 $3.10，1000 件时 $2.61；一套完整的传感器约 $30。价格会变，下单前请先核对。</p>
-<p class="foot">连接器：指南的视频用的是小巧的 Adafruit 转接板（BOM 第 10–11 项，标为 20 针和 40 针），需要仔细对齐。指南还推荐了一种更好用、但更大的 AliExpress 转接板（第 12 项，$0.55–0.88）：选 16 针和 32 针的版本。</p>`,
+<p class="foot" style="margin-top:.75em">来源：硬件指南的 BOM（指南把这三项取整为约 $4、约 $30 和约 $10）。常说的“一套约 $30”指的是传感垫、读取板和它的 Nano，不含排线。指南第一次订的 5 块组装好的读取板共花了 $40.41，其中大部分是一次性的工程费，所以订得越多，每块板越便宜：论文（第 2.4 节）给出的裸板价格是 30 件时 $3.10、1000 件时 $2.61，FPC 一对是 30 件时 $3.55、1000 件时 $1.36。价格会变，下单前请先核对。</p>
+<p class="foot">连接器：指南的视频用的是小巧的 Adafruit 转接板（BOM 第 10–11 项，标为 20 针和 40 针），需要仔细对齐。指南还推荐了一种更好用、但更大的 AliExpress 转接板（第 12 项，$0.55–0.88）：选 16 针和 32 针的版本。</p>
+
+${h3("四个步骤")}
+<p>卡片 1 到 4 就是指南自己的四个步骤，照片和短视频也来自指南：把每张 FPC 贴到一张覆膜上，把 Velostat 夹在中间，封边，接到读取板。指南说每块传感垫“&lt; 3 mins”；论文说大约 5 分钟。两者都假设零件已经裁好。手册的 <a href="https://flexitac.github.io/doc/get-started/fabricate/" target="_blank" rel="noopener">Fabricate a sensor</a> 一页讲的是同样的步骤，还有做好传感垫的几条提示，以及接上之前要检查什么。</p>
+
+${h3("烧录固件")}
+<p><dfn data-term="flash">烧录（flash）</dfn> Nano，就是通过 USB 把<dfn data-term="firmware">固件（firmware）</dfn>，也就是第 2.6 课里的扫描程序，复制到它的存储器里。只需要做一次：拔掉电源后程序还在，Nano 一通电就开始扫描。有四个设置必须和你的传感垫、查看器一致：</p>
+<ul>
+  <li><code>ROW_COUNT ${ROWS}</code>：要读多少条感应线（sense line）。固件把感应线叫作 <i>rows</i>，即“行”。</li>
+  <li><code>COLUMN_COUNT ${COLS}</code>：要读多少条驱动线（drive line），即“列”（<i>columns</i>）。</li>
+  <li><code>MUX_CHANNEL_OFFSET ${MUX_OFFSET}</code>：传感垫的第一条感应线在多路选择器（multiplexer，简称 mux）的通道 ${MUX_OFFSET} 上，所以 ${ROWS} 条线是通道 ${MUX_OFFSET}–${LAST_CH}。</li>
+  <li><code>BAUD_RATE ${BAUD_TXT}</code>：<dfn data-term="baud">波特率（baud rate）</dfn>，也就是 Nano 的芯片到它的 USB 转换芯片之间那条串口线的速度。在这个速度下，一帧 ${2 + ROWS * COLS} 字节大约只要 2 ms，所以每秒 ${FRAME_HZ} 帧绰绰有余。</li>
+</ul>
+<p>PyFlexiTac 的默认值正是这些。它的 <code>flexitac-flash</code> 把这四项填进固件模板，编译，再上传；它需要 Python 3.11 或更新的版本，以及 <dfn data-term="arduino-cli">arduino-cli</dfn>。用 Arduino IDE 也能手动完成同样的事，打开 PyFlexiTac 的 <code>template.ino</code> 即可。两种方法手册里都有分步说明：<a href="https://flexitac.github.io/doc/get-started/stream/#flash" target="_blank" rel="noopener">Flash the reading board</a> 和 <a href="https://flexitac.github.io/doc/get-started/pyflexitac/#flexitac-flash" target="_blank" rel="noopener">Flash from the command line</a>。</p>
+<p>有两处容易出错。很多 Nano，尤其是兼容板，用的是旧版<dfn data-term="bootloader">引导程序（bootloader）</dfn>，也就是 Nano 上负责接收新固件的那个小程序。如果上传失败并提示 <i>not in sync</i>，就在 IDE 里选 <b>ATmega328P (Old Bootloader)</b>，或者给 <code>flexitac-flash</code> 加上 <code>--fqbn arduino:avr:nano:cpu=atmega328old</code> ${nw(`${ext}。`)}另外，硬件仓库里的 <code>32_16_fast.ino</code> 是 16 行的版本：它每帧发 ${2 + 16 * COLS} 字节，用在这块传感垫上时前 ${MUX_OFFSET} 行是暗的。如果烧录它，就保持 16 行，并用 <code>--rows 16</code> 来读；不要只改 <code>ROW_COUNT</code>。</p>
+
+${h3("第一次点亮")}
+<p>用 USB 线把 Nano 接到电脑，启动查看器，捏一捏传感垫：应该有一个亮点跟着你的手指走，而且每一行、每一列都有反应。<code>flexitac-stream</code> 先给出数字：<b>fps</b> 会稳定在 ${FRAME_HZ} 左右，<b>raw_max</b> 静止时很小，一按就跳高。<code>flexitac-heatmap</code> 显示画面。不要用 IDE 的 Serial Monitor（串口监视器）来检查：帧是原始字节，所以它只会显示乱码；而且它开着的时候，别的程序都用不了这个端口。命令见手册的 <a href="https://flexitac.github.io/doc/get-started/stream/#first-signal" target="_blank" rel="noopener">See the first signal</a>。</p>
+
+${h3("画面不对时")}
+<p>问题分两类：要么没有帧到达电脑（程序、端口或速率的问题），要么帧到了但画面不对（排线和传感垫的问题）。清单里的<b>排错</b>卡片是一个故障排查器，常见的问题它都能处理。它的画面是算出来的：共享的扫描模型让固件对着一块按症状接线的传感垫运行，再由真实的查看器代码读取这些字节。</p>
+<p>其中两种情况，只要知道传感垫是怎么读的，就能自己想明白。画面的每一行是一条感应线，每一列是一条驱动线（查看器把传感垫横着画，前面几课是竖着画的），所以某一行或某一列一直不变，说明问题出在那一条线上：连接器里的一个触点、一根插歪的排线，或者一条断裂的走线 ${nw(`${inf}。`)}如果传感垫上什么都没有，整张图却全部发亮，说明查看器记录静止值的时候，传感垫正被弯折、夹住，或者被绷紧的排线拉着。把它放平，让排线松弛，然后重启查看器 ${nw(`${inf}。`)}</p>
+<p>其他情况请看手册的 <a href="https://flexitac.github.io/doc/get-started/troubleshooting/" target="_blank" rel="noopener">Troubleshooting</a> 一页，它从你在屏幕上看到的现象讲起。</p>`,
   wiring: {
     intro: "第 4 步的细节，以及用来烧录和传输数据的 USB 线：什么插到哪里。",
     rows: [
@@ -158,14 +102,14 @@ ${h3("要花多少钱")}
       { from: "32 针 FFC", to: "读取板 FPC2", note: `四个移位寄存器的 ${COLS} 个输出。` },
       { to: "电脑，Mini-USB 线", note: "电源进来，帧出去；烧录固件也用这根线。烧录时传感垫可以一直插着。" },
     ],
-    foot: "哪根金手指落在插座的哪个针脚上，取决于每根排线是怎么翻转的；资料里没有说，所以这个对应关系标为“推断”。如果热力图上的触摸错位了 4 行、有一行是死的，或者什么都没有，请看“概览”里的<b>画面不对时</b>，或者清单里的<b>排错</b>卡片。",
+    foot: "哪根金手指落在插座的哪个针脚上，取决于每根排线是怎么翻转的；资料里没有说，所以这个对应关系标为“推断”。如果热力图上的触摸错位了 4 行、有一行是死的，或者什么都没有，请看最后一站<b>画面不对时</b>，或者清单里的<b>排错</b>卡片。",
   },
   code: {
     caption: "Python · 做 n 个传感器要花多少钱（按指南价格）",
     params: [{ label: "传感器数量" }],
     notes: [
       "每一项都是指南价格乘以一个传感器用掉的份额：5 根装的排线是 0.2，一张 Velostat 是 0.05。",
-      "这里每个传感器都配一块自己的读取板和 Nano，这是成本的大头。一次订很多块读取板，板子的价格会低很多（见“概览”里论文给出的数字）。",
+      "这里每个传感器都配一块自己的读取板和 Nano，这是成本的大头。一次订很多块读取板，板子的价格会低很多（见第一站“要花多少钱”里论文给出的数字）。",
     ],
   },
   specs: [
@@ -176,7 +120,7 @@ ${h3("要花多少钱")}
     { label: "FPC 一对（BOM）" },
     { label: "读取板 PCBA，5 块", value: "共 $40.41", note: "大约一周送达" },
     { label: "Arduino Nano（BOM）" },
-    { label: "一套完整传感器", note: "约数" },
+    { label: "一套完整传感器", note: `传感垫、读取板和它的 Nano；加上排线和工具，按指南价格约 ${usd(perSensor())}` },
     { label: "Velostat" },
     { label: "感应区域" },
     { label: "Nano 排针孔", note: "两排，每排 15 个" },
@@ -187,6 +131,22 @@ ${h3("要花多少钱")}
     { label: "全是 0 或全是 255", value: "接线问题，不是烧录问题" },
     { label: "没有帧（fps 0，TimeoutError）", value: "行数、列数和波特率必须与烧录的一致" },
   ],
+  goal: `在书桌上做出一块能用的传感垫，接好它，并知道画面不对时先查什么。`,
+  walk: [
+    { title: `摆好零件`, note: `只有两张 <dfn data-term="fpc">FPC</dfn> 要找电路板厂做，因为铜线在它们上面。其余的都是普通文具。每样东西都会成为 1.2 课里拆开看过的那个三明治的一层。`, keep: `两样要定做，其余的随处能买。` },
+    { title: `把每块 FPC 贴到一张覆膜上`, note: `每张 FPC 贴到自己的一张覆膜上，没有铜的一面朝下，再按四角对齐。铜线必须保持裸露，因为它要贴着 Velostat。现在对得准不准，决定了之后 ${ROWS * COLS} 个交叉点能不能全部对上。`, keep: `没有铜的一面贴胶，现在就把四角对齐。` },
+    { title: `把 Velostat 夹在中间`, note: `Velostat 夹在两张贴好的薄片中间，放在铜线正中，第二张 FPC 铜面朝下盖上去。三明治一合上，传感垫就已经能感知了。`, keep: `Velostat 同时贴着两面的铜，传感垫就能工作。` },
+    { title: `用聚酰亚胺胶带封边`, note: `聚酰亚胺胶带绕边缘一圈，把各层锁住，不让它们滑开。它和做 FPC 用的是同一种琥珀色塑料，又薄又结实，还耐热。`, keep: `封边是为了耐用，不是为了感知。` },
+    { title: `连接到读取板`, note: `每条尾线上的金手指插进一个连接器，再用排线接到读取板：16 针排线把 ${ROWS} 条感应线接到板上标着 FPC1 的插座，32 针排线把 ${COLS} 条驱动线接到 FPC2。`, keep: `尾线插歪了，之后会表现为某一整行或整列没有读数。` },
+    { title: `烧录固件`, note: `新的 Nano 出厂时是空的。<dfn data-term="flash">烧录（flash）</dfn>就是通过 USB 把扫描程序复制进它的存储器。只需做一次，之后 Nano 一通电就会开始扫描。`, keep: `四项设置由 flexitac-flash 替你填好。` },
+    { title: `第一次点亮`, note: `接上 Nano，打开查看器，再按一按传感垫。亮点跟着手指走，而且每一行每一列都有反应，就说明每一层、每条尾线、每根排线都没问题。`, keep: `这幅画面本身就是测试。` },
+    { title: `画面不对时`, note: `问题分两类：电脑收不到帧（查程序、端口或速率），或者收得到帧但画面不对（查排线和传感垫）。`, keep: `先问有没有帧，所有问题就被分成了两半。` },
+  ],
+  check: [
+    { whyNot: `胶带贴上之前，传感垫就已经能感知了。想一想，用上几个星期以后，没有固定的各层会怎样？` },
+    { whyNot: `${COLS} 条驱动线要用宽的那根排线。那 ${ROWS} 条感应线用的是哪一根？` },
+    { whyNot: `收得到帧，说明程序、端口和速率都没问题。剩下的就是另一半问题。` },
+  ],
   quiz: [
     {
       q: "哪根扁平排线把感应线接到读取板？",
@@ -195,7 +155,7 @@ ${h3("要花多少钱")}
     },
     {
       q: "第 3 步的聚酰亚胺封边有什么用？",
-      choices: ["让传感垫能感知压力", "防止各层滑动，让传感垫经得起真实使用", "让金手指绝缘", "设定基线"],
+      choices: ["让传感垫能感知压力", "防止各层滑动，让传感垫经得起真实使用", "让金手指绝缘", "把排线固定住"],
       why: "第 2 步之后，三明治就已经能感知了。指南加上封边，是为了让它足够结实，能用于真实实验。",
     },
     {

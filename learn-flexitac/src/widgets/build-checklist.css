@@ -20,28 +20,16 @@
   flex: none;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 16px;
   padding: 12px 16px;
   border-top: 1px solid var(--line);
   background: var(--card);
 }
-.w-build-where {
-  flex: 1 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.w-build-where:lang(zh) {
-  letter-spacing: 0.02em;
-}
 /* (a narrow desktop stage: the steps bar's padding there, lesson.css, so the buttons are on the same spot) */
 @container stage (max-width: 780px) {
   .w-build-foot {
-    padding: 10px 14px;
+    padding: 12px 14px;
   }
 }
 .w-build-head {
@@ -71,7 +59,7 @@
 .w-build-reset {
   min-height: 30px;
   padding: 0 10px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .w-build-steps {
   display: flex;
@@ -190,7 +178,7 @@
   position: absolute;
   inset: auto 0 0 0;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   color: #fff;
   background: rgba(0, 0, 0, 0.55);
@@ -253,6 +241,20 @@
   flex: none;
   display: flex;
   gap: 8px;
+}
+/* (the face of the steps bar's buttons, lesson.css: sentence case, no letter-spacing) */
+.w-build-nav .btn-primary,
+.w-build-nav .btn-ghost {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* the way to the lesson's Check, after the last stop: dashed, as the steps bar's check dot */
+.w-build-steps button.w-build-check {
+  border-style: dashed;
+  color: var(--muted);
 }
 .w-build-nav button:disabled {
   opacity: 0.45;

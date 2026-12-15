@@ -18,7 +18,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const shared = process.env.FLEXITAC_SHARED ?? resolve(root, "../flexitac-anatomy/shared");
-const { chromePort } = await import(pathToFileURL(resolve(root, "../anatomy/scripts/chrome-port.mjs")).href);
+const { chromePort } = await import(pathToFileURL(resolve(root, "scripts/chrome-port.mjs")).href);
 const { frameBytes } = await import(pathToFileURL(join(shared, "models/scan.mjs")).href);
 const { VIRIDIS_RGB } = await import(pathToFileURL(join(shared, "models/viridis.mjs")).href);
 const { ROWS, COLS } = await import(pathToFileURL(join(shared, "data/constants.mjs")).href);

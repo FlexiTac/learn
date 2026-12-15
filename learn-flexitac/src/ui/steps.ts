@@ -3,19 +3,21 @@
 //   button   "Show me"   the step is not reached yet (its pose, then its show) or it is reached and has a show left
 //            "Next step" moves on: reaches the next step (plays its pose)
 //            "Next lesson"  the last step, shown: a solid ink button (unlike the lesson colour of the buttons
-//                          before it) that opens the next lesson; "Done", disabled, after the course's last lesson
+//                          before it) that opens the next lesson; "Done", disabled, after the course's last lesson (once its Check is passed; "Check yourself" until then)
 //                          (2026-11-15, user, with the lesson strip removed)
-// Completing every step marks the lesson done. Jumping to step k (its dot) replays the poses of steps 1..k so the figure
-// lands in the same pose no matter where you start; shows are never replayed.
+// Reaching every step marks the lesson seen, not done (2026-12-14: done is passing the lesson's Check; a lesson without
+// questions is still done here). Jumping to step k (its dot) replays the poses of steps 1..k so the figure lands in
+// the same pose no matter where you start; shows are never replayed.
 // A first step marked `start` is the lesson's starting pose (lesson.figure.initial puts the figure there): the lesson
 // always opens on it, already reached, and the restart button comes back to it (lesson 1: "On a robot"; lesson 2:
 // "Squeeze the Velostat"; lesson 3: "The reading board"; lesson 4: "Plug in the pad").
 // A lesson without one resumes where the learner left off, but a lesson whose steps were all done opens on step 1 again
 // (2026-10-25, user: "I entered lesson 4 and it went straight to step 4"): coming back to a finished lesson starts it
 // over, never on its last step with the figure still at its starting pose.
-// The step text sits in a box as tall as the lesson's longest step text (hidden copies of every text share its grid
-// cell) and the Show me / Next step / Done button keeps the width of its widest label, so moving between steps never
-// changes the bar's height, and so never resizes or refits the figure above it.
+// The bar has no words of its own since 2026-12-14: a step is read in one place, the companion beside the stage
+// (src/ui/companion.ts), which follows the bar (hooks.onShow) and can move it (goto). The bar is one row: the dots, a
+// dashed dot for the lesson's Check after them (hooks.onCheck), and the button. The Show me / Next step / Done button
+// keeps the width of its widest label, so the bar is the same in every step and never resizes the figure above it.
 // onStep(k, on) reports every time a step is reached (on = true, including the start step when the bar is built and on
 // restart) and a restart onto a step that is not reached yet (on = false): the lesson view uses it for a step's demo
 // card (src/ui/demo.ts).
@@ -28,23 +30,28 @@
 // widget's words on what is still to do take the step text's place, with the widget's own way to get on with it beside
 // them (the bench's Hint); the widget is told, so it can point at the work (StepHold.nudge). The dots of the steps
 // after it do the same. When the widget lifts the hold the button turns back into "Next step" and a ring goes out from
-// it. The words keep their room in the text box from the start, so the bar never changes height.
+// it. The words show in the bar's middle, between the dots and the button.
 import { loc, t } from "../i18n";
 import type { FigAct, Lesson, StepHold } from "../types";
 import type { FigureHost } from "../figure/FigureHost";
 import { lessonNo, neighbours } from "../lessons";
-import { load, markDone, migrateSteps, update } from "../state/store";
+import { isDone, load, markDone, markSeen, migrateSteps, update } from "../state/store";
 import { h } from "./dom";
 import { icon } from "./icons";
 
 const asList = (a: FigAct | FigAct[] | undefined): FigAct[] => (a ? (Array.isArray(a) ? a : [a]) : []);
 const onwardLabel = () => `<span>${t("steps.nextLesson")}</span>${icon("chevron")}`;
-const goLabels = (onward: boolean) => ({
+const goLabels = (onward: boolean, toCheck = false) => ({
   show: `${icon("play")}<span>${t("steps.show")}</span>`,
   next: `<span>${t("steps.next")}</span>${icon("chevron")}`,
   // (a gated step whose task is not done yet)
   held: `${icon("lock")}<span>${t("steps.next")}</span>`,
-  done: onward ? onwardLabel() : `${icon("check")}<span>${t("steps.done")}</span>`,
+  // (the course's last lesson has no next lesson: its last step leads to the Check until that is passed)
+  done: onward
+    ? onwardLabel()
+    : toCheck
+      ? `<span>${t("cp.check")}</span>${icon("chevron")}`
+      : `${icon("check")}<span>${t("steps.done")}</span>`,
 });
 const onwardAria = (next: Lesson) => t("steps.nextLessonAria", { no: lessonNo(next), title: loc(next).title });
 
@@ -58,7 +65,26 @@ export function nextLessonButton(lesson: Lesson): HTMLAnchorElement | null {
 /** The guided-steps bar; relabel() paints its words again in the site's language, next() moves on to the next step as
  *  its "Next step" button does (a widget's own way on: WidgetCtx.nextStep), hold() is the lesson's widget saying what
  *  is still to do on a gated step, or null once the learner may go on (WidgetCtx.hold). */
-export type StepsBar = HTMLElement & { relabel(): void; next(): void; hold(why: StepHold | null): void };
+export type StepsBar = HTMLElement & {
+  relabel(): void;
+  next(): void;
+  hold(why: StepHold | null): void;
+  /** Go to step k as its dot does (the companion's row, or the Check's "Look again at step k"). */
+  goto(k: number): void;
+  /** The step on show (0-based). */
+  current(): number;
+  /** The button reads "Next lesson" (or "Done"): the last step, shown. */
+  atEnd(): boolean;
+  /** The companion is on the lesson's Check: the check dot is the current one. */
+  checking(on: boolean): void;
+};
+
+/** What the lesson view hears from the bar besides onStep: the step on show changed (every change, reached or not);
+ *  the check dot was pressed. */
+export interface StepsHooks {
+  onShow?(k: number): void;
+  onCheck?(): void;
+}
 
 /** An old link that leads to one step of a lesson (src/state/store.ts MOVED_STEP: Lesson 1.3's heatmap is now 1.4's
  *  step 2): the lesson opens on that step this once, instead of where it would. Set by the router before it renders the
@@ -88,6 +114,7 @@ export function stepsBar(
   /** The restart button was pressed (after the figure's reset acts, before the first step is reported again): the lesson
    *  view resets its widgets (WidgetInstance.reset). */
   onRestart?: () => void,
+  hooks: StepsHooks = {},
 ): StepsBar {
   const steps = lesson.steps ?? [];
   /** The steps' words in the site's language (same steps, same order). */
@@ -125,13 +152,11 @@ export function stepsBar(
   el.innerHTML = `
     <div class="steps-dots" role="list" aria-label="${t("steps.dotsAria")}">
       ${words().map((s, k) => `<button type="button" role="listitem" class="step-dot" data-k="${k}" aria-label="${t("steps.dot", { k: k + 1, title: s.title })}"><span class="mono">${k + 1}</span></button>`).join("")}
+      ${lesson.quiz?.length ? `<button type="button" role="listitem" class="step-dot step-check" data-check aria-label="${t("cp.check")}" title="${t("cp.check")}">${icon("check")}</button>` : ""}
     </div>
     <div class="steps-body" aria-live="polite">
-      <p class="steps-kicker mono"></p>
       <div class="steps-textbox">
-        <p class="steps-text"></p>
-        ${words().map((s) => `<p class="steps-text steps-sizer" aria-hidden="true">${s.text}</p>`).join("")}
-        ${gated ? `<p class="steps-hold" role="status" aria-hidden="true"><span class="steps-hold-icon">${icon("lock")}</span><span class="steps-hold-text"></span><button type="button" class="steps-hold-act mono" hidden></button></p>` : ""}
+        ${gated ? `<p class="steps-hold" role="status" aria-hidden="true"><span class="steps-hold-icon">${icon("lock")}</span><span class="steps-hold-text"></span><button type="button" class="steps-hold-act" hidden></button></p>` : ""}
       </div>
     </div>
     <div class="steps-actions">
@@ -139,8 +164,6 @@ export function stepsBar(
       <button type="button" class="btn-primary" data-go></button>
     </div>`;
 
-  const kicker = el.querySelector<HTMLElement>(".steps-kicker")!;
-  const text = el.querySelector<HTMLElement>(".steps-text")!;
   const go = el.querySelector<HTMLButtonElement>("[data-go]")!;
   const textbox = el.querySelector<HTMLElement>(".steps-textbox")!;
   const holdEl = el.querySelector<HTMLElement>(".steps-hold");
@@ -150,10 +173,11 @@ export function stepsBar(
   const holdWords = () => hold?.text || t("steps.held");
 
   const reached = () => load().steps[lesson.id] ?? 0;
+  let shownStep = -1;
+  let checking = false;
+  /** The button's label now: "show" | "next" | "held" | "done". */
+  let label = "show";
   const paint = () => {
-    const s = words()[i];
-    kicker.textContent = t("steps.kicker", { k: i + 1, n: steps.length, title: s.title });
-    text.innerHTML = s.text;
     const last = i === steps.length - 1;
     // all three labels share the button's grid cell (only the current one is visible), so the button keeps one width
     // and the step text beside it never rewraps when the label changes
@@ -161,12 +185,14 @@ export function stepsBar(
     // (the step's own task is not done: "Next step" is locked)
     const heldNow = plain === "next" && heldAt(i);
     const cur = heldNow ? "held" : plain;
-    const labels = goLabels(Boolean(nextLesson));
+    label = cur;
+    const toCheck = !nextLesson && Boolean(lesson.quiz?.length && hooks.onCheck) && !isDone(lesson.id);
+    const labels = goLabels(Boolean(nextLesson), toCheck);
     go.innerHTML = (Object.keys(labels) as (keyof typeof labels)[])
       .map((k) => `<span class="go-label${k === cur ? "" : " go-sizer"}"${k === cur ? "" : ' aria-hidden="true"'}>${labels[k]}</span>`)
       .join("");
     const onward = cur === "done" && Boolean(nextLesson);
-    go.disabled = cur === "done" && !nextLesson;
+    go.disabled = cur === "done" && !nextLesson && !toCheck;
     go.classList.toggle("btn-next-lesson", onward);
     if (onward) go.setAttribute("aria-label", onwardAria(nextLesson!));
     else if (heldNow) go.setAttribute("aria-label", t("steps.heldAria", { why: holdWords() }));
@@ -191,16 +217,27 @@ export function stepsBar(
         if (act && holdAct.textContent !== act.label) holdAct.textContent = act.label;
       }
       textbox.classList.toggle("is-held", on);
+      el.classList.toggle("has-hold", on);
       holdEl.setAttribute("aria-hidden", String(!on));
       holdAct.tabIndex = on ? 0 : -1;
     }
-    for (const d of el.querySelectorAll<HTMLElement>(".step-dot")) {
+    for (const d of el.querySelectorAll<HTMLElement>(".step-dot[data-k]")) {
       const k = Number(d.dataset.k);
-      d.classList.toggle("is-current", k === i);
-      d.classList.toggle("is-done", k < reached());
+      // (while the companion is on the Check, the check dot is the current one and this step's dot is only "done")
+      d.classList.toggle("is-current", k === i && !checking);
+      d.classList.toggle("is-done", k < reached() || (k === i && checking));
       d.classList.toggle("is-locked", k > i && blockAt(i, k) >= 0);
-      if (k === i) d.setAttribute("aria-current", "step");
+      if (k === i && !checking) d.setAttribute("aria-current", "step");
       else d.removeAttribute("aria-current");
+    }
+    const cd = el.querySelector<HTMLElement>(".step-check");
+    if (cd) {
+      cd.classList.toggle("is-current", checking);
+      cd.classList.toggle("is-passed", load().done.includes(lesson.id));
+    }
+    if (i !== shownStep) {
+      shownStep = i;
+      hooks.onShow?.(i);
     }
   };
 
@@ -211,7 +248,11 @@ export function stepsBar(
         // (the count is made against today's steps: stamp the revision, so no later migration moves it)
         if (lesson.stepsAdded?.length) (s.stepsRev ??= {})[lesson.id] = lesson.stepsAdded.length;
       });
-    if (reached() >= steps.length && markDone(lesson.id)) onComplete();
+    if (reached() >= steps.length) {
+      markSeen(lesson.id);
+      // (a lesson without questions has no Check to pass: walking through it is all there is)
+      if (!lesson.quiz?.length && markDone(lesson.id)) onComplete();
+    }
   };
 
   /** Reach step k: play its pose (and, with replay, the poses of every step before it). */
@@ -288,6 +329,9 @@ export function stepsBar(
     } else if (nextLesson) {
       location.hash = `#/lesson/${nextLesson.id}`;
       return;
+    } else if (lesson.quiz?.length && hooks.onCheck && !isDone(lesson.id)) {
+      hooks.onCheck();
+      return;
     }
     paint();
   });
@@ -327,10 +371,9 @@ export function stepsBar(
       }
     }
   });
-  el.querySelector(".steps-dots")!.addEventListener("click", (e) => {
-    const d = (e.target as HTMLElement).closest<HTMLElement>(".step-dot");
-    if (!d) return;
-    const k = Number(d.dataset.k);
+  /** Go to step k as its dot does. */
+  const jump = (k: number) => {
+    if (!(k >= 0 && k < steps.length)) return;
     // a later step behind a step that still holds the learner: as far as that step, and no further
     const stop = k > i ? blockAt(i, k) : -1;
     if (stop === i) return refuse();
@@ -340,6 +383,12 @@ export function stepsBar(
     reach(to, true);
     if (stop >= 0) refuse();
     else paint();
+  };
+  el.querySelector(".steps-dots")!.addEventListener("click", (e) => {
+    const d = (e.target as HTMLElement).closest<HTMLElement>(".step-dot");
+    if (!d) return;
+    if (d.hasAttribute("data-check")) return hooks.onCheck?.();
+    jump(Number(d.dataset.k));
   });
   el.querySelector("[data-restart]")!.addEventListener("click", () => {
     figure?.clearHistory();
@@ -383,17 +432,27 @@ export function stepsBar(
       go.classList.add("is-freed");
     }
   };
+  el.goto = jump;
+  el.current = () => i;
+  el.atEnd = () => label === "done";
+  el.checking = (on) => {
+    if (checking === on) return;
+    checking = on;
+    paint();
+  };
   el.relabel = () => {
     const w = words();
     el.setAttribute("aria-label", t("steps.aria"));
     el.querySelector(".steps-dots")!.setAttribute("aria-label", t("steps.dotsAria"));
-    for (const d of el.querySelectorAll<HTMLElement>(".step-dot")) {
+    for (const d of el.querySelectorAll<HTMLElement>(".step-dot[data-k]")) {
       const k = Number(d.dataset.k);
       d.setAttribute("aria-label", t("steps.dot", { k: k + 1, title: w[k].title }));
     }
-    // the hidden copies that size the text box: every step's text in the new language
-    const sizers = el.querySelectorAll<HTMLElement>(".steps-sizer");
-    sizers.forEach((p, k) => (p.innerHTML = w[k].text));
+    const cd = el.querySelector<HTMLElement>(".step-check");
+    if (cd) {
+      cd.setAttribute("aria-label", t("cp.check"));
+      cd.title = t("cp.check");
+    }
     const restart = el.querySelector<HTMLElement>("[data-restart]")!;
     restart.title = t("steps.restart");
     restart.setAttribute("aria-label", t("steps.restart"));

@@ -393,7 +393,7 @@
   left: 16px;
   top: 12px;
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -501,6 +501,7 @@
 /* What the panel shows, step by step: the circuit and its formula (step 2), the readings, the formula and the serial
    tools (step 3), 8 pins against 384 crossings (step 4). Each step's drawing takes the panel's height. */
 .w-bench[data-view="press"] .wb-chain,
+.w-bench[data-view="wire"] .wb-symbols,
 .w-bench[data-view="wire"] .wb-formula,
 .w-bench[data-view="press"] .wb-formula {
   display: block;
@@ -514,6 +515,14 @@
 }
 .w-bench[data-view="wire"] .wb-formula {
   text-align: center;
+}
+/* (step 2: what the drawing's symbols mean, once) */
+.wb-symbols {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text);
+  text-align: center;
+  text-wrap: balance;
 }
 .w-bench[data-view="press"] .wb-serial {
   display: grid;
@@ -560,7 +569,7 @@
   color: var(--muted);
 }
 .wb-lab .badge {
-  font-size: 9px;
+  font-size: 10.5px;
 }
 .wb-val {
   font: 600 13px/1.25 var(--mono);
@@ -590,6 +599,7 @@
   transform-origin: left center;
   transform: scaleX(0);
 }
+/* (one line in a 205 px panel: at 12 px the formula's last bracket is cut off, so it keeps 10.5 px) */
 .wb-formula {
   margin: -6px 0 0;
   font-size: 10.5px;
@@ -635,7 +645,7 @@
   opacity: 1;
 }
 .wb-sch-text text {
-  font-size: 9px;
+  font-size: 11px;
   fill: var(--text);
   stroke: none;
 }
@@ -653,7 +663,7 @@
 }
 .wb-cap {
   margin: 0 0 6px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -683,7 +693,7 @@
 .wb-ax {
   position: absolute;
   left: 5px;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
   color: var(--faint);
 }
@@ -715,7 +725,7 @@
   padding: 6px 8px;
   overflow: hidden;
   list-style: none;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.42;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -827,7 +837,7 @@
 .wb-pins-stat {
   min-height: 1.5em;
   margin: 10px 0 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }

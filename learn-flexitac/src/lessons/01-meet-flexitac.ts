@@ -69,22 +69,25 @@ export const lesson: Lesson = {
     reveal: true,
   },
   overview: `
-<p><b>A robot that feels.</b> In step 1 a robot gripper picks up a strawberry. Each of its two soft fingers carries a
+<p data-step="1">In step 1 a robot gripper picks up a strawberry. Each of its two soft fingers carries a
 FlexiTac pad on the side that touches the fruit, and beside the robot you see what each pad feels while it holds on.
 That picture of touch tells the robot where the strawberry sits between its fingers and how firmly it is held, which
 helps it hold on without squashing the fruit.</p>
-<p>FlexiTac is a thin, bendy <b>skin for robot hands</b>. Wrap it around a fingertip and the robot can feel where it
+<p data-step="1">FlexiTac is a thin, bendy <b>skin for robot hands</b>. Wrap it around a fingertip and the robot can feel where it
 is being touched, and roughly how hard.</p>
-<p><b>How it works.</b> Two thin sheets of copper lines cross each other, with a black pressure-sensitive film
+<p data-step="3">Two thin plastic sheets, each printed with parallel copper lines, cross each other, with a black pressure-sensitive film
 (<dfn>Velostat</dfn>) in between. Every place where two lines cross is one tiny touch spot, a <dfn title="tactile pixel">taxel</dfn>
 (<i>tactile pixel</i>). Press a spot and the film there lets electricity through more easily. A small board checks every
 spot, one after another, very quickly.</p>
-<p><b>What the robot gets.</b> About ${FRAME_HZ} times a second, a complete picture of touch: ${TAXELS} numbers, one per
+<p data-step="2">About ${FRAME_HZ} times a second the robot gets a complete picture of touch: ${TAXELS} numbers, one per
 spot, like the pixels of a camera image but for pressure. From that picture a robot can tell where an object sits in its
 fingers and how firmly it is holding it.</p>
 <p class="aside">Watch the robot first. Then press the sensor yourself and watch the touch map light up, and take it
 apart to see what makes it work. The robot scene is <span class="badge badge-illustrative">illustrative</span>: drawn from
-the robot's CAD files, with simulated readings. The later lessons explain each part in detail.</p>`,
+the robot's CAD files, with simulated readings. The later lessons explain each part in detail. The sensor in this
+course is FlexiTac-V2, the one in the <a href="https://flexitac.github.io/" target="_blank" rel="noopener">FlexiTac paper</a>;
+the official handbook, <a href="https://flexitac.github.io/doc/" target="_blank" rel="noopener">Build with FlexiTac</a>,
+is where to go when you build one.</p>`,
   specs: [
     fact("sensor.taxels", "Taxels", { note: "" }),
     fact("sensor.rows", "Sense lines", { note: "On the Top FPC, read through the multiplexer" }),
@@ -96,8 +99,8 @@ the robot's CAD files, with simulated readings. The later lessons explain each p
     fact("firmware.frameBytes", "Frame size", { note: "AA 55 header + 384 readings" }),
     fact("firmware.baud", "Serial speed"),
     fact("velostat.thickness", "Velostat sheet"),
-    fact("build.time", "Build time", { value: (v) => `~${v} min` }),
-    fact("cost.unit", "Cost per sensor", { value: (v) => `~$${v}` }),
+    fact("build.time", "Build time", { value: (v) => `~${v} min`, note: "Hand work per pad, with the parts already cut" }),
+    fact("cost.unit", "Cost per sensor", { value: (v) => `~$${v}`, note: "The pad, the reading board and its Nano; cables are extra" }),
   ],
   // step 1 ("On a robot") was added in front of the three old steps, and the old step 3 ("Squeeze the Velostat") moved
   // to lesson 2 (saved progress: old step k is step k + 1 now, and a count above 3 drops to 3; src/state/store.ts
@@ -106,8 +109,9 @@ the robot's CAD files, with simulated readings. The later lessons explain each p
   steps: [
     {
       title: "On a robot",
-      // keep it to 2-3 lines in a 475-530 px text column (1366-1440 px windows): the bar takes its longest step's height
-      text: `Here FlexiTac is a skin on both fingers of a robot gripper. As the fingers close on a strawberry, each pad sends a ${ROWS} × ${COLS} picture of the touch (the two maps), ${FRAME_HZ} times a second.`,
+      try: `Guess where the two maps will light up, then watch the fingers close on the strawberry.`,
+      note: `FlexiTac is a thin skin on both fingers of this gripper. The maps show what each pad would send (simulated here; real recordings come in lesson 1.6): a ${ROWS} × ${COLS} picture of the touch, ${FRAME_HZ} times a second, one per finger.`,
+      keep: `A touch sensor gives the robot a picture of where its fingers are pressed.`,
       // the lesson opens here: the robot grasp loop and its two live touch maps fill the stage (src/widgets/robot-grasp.ts,
       // illustrative); the figure waits underneath in step 2's pose (figure.initial), so no acts here
       start: true,
@@ -115,8 +119,9 @@ the robot's CAD files, with simulated readings. The later lessons explain each p
     },
     {
       title: "Feel it",
-      // keep it to 2-3 lines in a 475-530 px text column (1366-1440 px windows): the bar takes its longest step's height
-      text: `Now touch the sensor yourself: each press lights up the touch spots under your finger. The map on the left is what the robot "feels": ${TAXELS} numbers, ${FRAME_HZ} times a second.`,
+      try: `Press Show me, then press the pad yourself, in one place and then in two.`,
+      note: `Each press lights the touch spots under your finger on the map. That map is what the robot feels: ${TAXELS} numbers, one for each spot, refreshed ${FRAME_HZ} times a second.`,
+      keep: `Touch arrives as a picture: ${TAXELS} numbers, ${FRAME_HZ} times a second.`,
       act: [{ name: "collapse" }, { name: "feel", arg: true }],
       // the home cover's choreography (flexitac-anatomy/film/cover-src/cover-shots.mjs): press, slide, lift, press again
       show: fingerDemo(),
@@ -124,7 +129,9 @@ the robot's CAD files, with simulated readings. The later lessons explain each p
     },
     {
       title: "Take it apart",
-      text: `How does it do that? <span class="only-mouse">Click</span><span class="only-touch">Tap</span> the sensor to take it apart: it is a stack of five thin layers. Then pick any layer to read what it does.`,
+      try: `<span class="only-mouse">Click</span><span class="only-touch">Tap</span> the sensor to take it apart, then pick a layer to read what it does.`,
+      note: `Inside are five thin layers. Two plastic sheets, each printed with parallel copper lines, cross over a black film that conducts better where it is squeezed. Each crossing is one touch spot, a <dfn>taxel</dfn>: ${ROWS} lines × ${COLS} lines = ${TAXELS}.`,
+      keep: `The film is one plain sheet; the crossings of the copper lines make the grid.`,
       // back to the closed pad with its "Click to expand" hint; Show me takes it apart. labels "all": once it is apart,
       // every part is labelled at once (figures/EMBED.md "Fig 1", All labels: the five layers on the left, top to
       // bottom, the two gold-finger rows on the right); the figure makes room for them now, while the pad is closed
@@ -134,10 +141,15 @@ the robot's CAD files, with simulated readings. The later lessons explain each p
   ],
   // the Velostat question moved to lesson 2 with its step (saved answers: src/state/store.ts migrateQuiz)
   quizDropped: [1],
+  goal: `What FlexiTac is and what it gives a robot: a picture of touch, ${TAXELS} spots, ${FRAME_HZ} times a second.`,
+  check: [
+    { q: 0, step: 2, whyNot: `A taxel is the sensor's pixel. In step 3, look at where the two sets of copper lines meet.` },
+    { q: 1, step: 2, whyNot: `Every line of one sheet crosses every line of the other. Count the crossings, not the lines.` },
+  ],
   quiz: [
     {
       q: "What is a taxel?",
-      choices: ["One layer of the sandwich", "One spot where a drive line crosses a sense line", "One copper line on the top sheet", "The header at the start of a frame"],
+      choices: ["One layer of the sandwich", "One spot where a top copper line crosses a bottom one", "One copper line on the top sheet", "The black film between the two sheets"],
       answer: 1,
       why: "A taxel (tactile pixel) is one crossing: a drive line below, a sense line above, and a little Velostat between them.",
     },

@@ -64,6 +64,9 @@ interface Pose {
 export interface AsmScene {
   canvas: HTMLCanvasElement;
   resize(w: number, h: number): void;
+  /** The room to keep clear under the framed view, in px (the bench's progress card and the labels under the lowest
+   *  parts); the view is framed again unless the learner has moved it. */
+  room(bottom: number): void;
   setTheme(t: Theme): void;
   /** Frame a view: at an angle or from above; az turns the camera round (degrees, 0 = from the viewer's side); ms > 0
    *  flies the camera there (a drag on the view stops it). */
@@ -499,6 +502,7 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
   controls.zoomSpeed = 0.9;
   controls.screenSpacePanning = true;
   let size = { w: 300, h: 200 };
+  let roomBottom = 114;
   let framed: View = "all";
   let framedTop = false;
   let userMoved = false;
@@ -516,8 +520,8 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
     camera.aspect = size.w / Math.max(1, size.h);
     camera.updateProjectionMatrix();
     const mt = 50 / size.h;
-    // (room under the view for the progress bar)
-    const mb = 114 / size.h;
+    // (room under the view for the progress card: 114 px until the bench says how tall its card is, room())
+    const mb = roomBottom / size.h;
     const ms = 12 / size.w;
     const corners: THREE.Vector3[] = [];
     for (const x of [BX.x0, BX.x1]) for (const y of [BX.y0, BX.y1]) for (const z of [0, BX.z1]) corners.push(new THREE.Vector3(x, z, y));
@@ -669,6 +673,15 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
   });
   controls.addEventListener("end", () => (settle = 40));
 
+  const room: AsmScene["room"] = (bottom) => {
+    const b = Math.round(bottom);
+    if (b === roomBottom || b < 0) return;
+    roomBottom = b;
+    if (!userMoved && size.h > 2) {
+      home(framed, framedTop);
+      dirty();
+    }
+  };
   const resize: AsmScene["resize"] = (w, h) => {
     if (w < 2 || h < 2) return;
     size = { w, h };
@@ -706,6 +719,7 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
   return {
     canvas,
     resize,
+    room,
     setTheme,
     home,
     planAt,

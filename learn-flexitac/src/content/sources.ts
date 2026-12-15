@@ -12,7 +12,7 @@ export interface Chip {
 }
 
 const PAPER = "https://arxiv.org/abs/2604.28156";
-const HW_REPO = "https://github.com/FlexiTac/FlexiTac_Hardware_Repo";
+const HW_REPO = "https://github.com/FlexiTac/FlexiTac";
 const PYFLEXITAC = "https://github.com/WT-MM/PyFlexiTac";
 const SITE = "https://flexitac.github.io/";
 const VT_REFINE = "https://binghao-huang.github.io/vt_refine/";
@@ -100,6 +100,9 @@ export function chips(src: string): Chip[] {
     if (!part) continue;
     let label = "";
     let href: string | undefined;
+    // ("confirmed by the authors" stands without its date: the date is in the tooltip, and with it the chip was wider than
+    // the Specs column)
+    let bare = false;
     if (/^https?:\/\//.test(part)) {
       const u = new URL(part.split(/\s/)[0]);
       label = u.hostname.replace(/^www\./, "");
@@ -109,6 +112,7 @@ export function chips(src: string): Chip[] {
         if (re.test(part)) {
           label = t(name);
           href = link;
+          bare = name === "chip.confirmed";
           break;
         }
       }
@@ -118,14 +122,25 @@ export function chips(src: string): Chip[] {
       else {
         if (!label) label = part.length > 28 ? part.slice(0, 26) + "…" : part;
         const d = detail(part);
-        if (d && label !== part) label += ` · ${d}`;
+        if (d && label !== part && !bare) label += ` · ${d}`;
       }
     }
     if (seen.has(label)) continue;
     seen.add(label);
-    out.push({ label, title: part, href });
+    out.push({ label, title: readable(part), href });
   }
   return out;
 }
 
+/** A source as a reader would name it, for a chip's tooltip: no local folders or file names of the project. */
+function readable(part: string): string {
+  return part
+    .replace(/(?:material|refs)\/2604\.28156v1\.pdf/g, "FlexiTac paper (arXiv 2604.28156)")
+    .replace(/(?:material|refs)\/FlexiTac Hardware Guide\.docx/gi, "FlexiTac Hardware Guide")
+    .replace(/\b(?:material|refs)\//g, "")
+    .replace(/^user-confirmed\b/, "confirmed by the authors,");
+}
+
 export const LINKS = { PAPER, HW_REPO, PYFLEXITAC, SITE, VT_REFINE, REBOT, UMI };
+/** The official developer handbook, "Build with FlexiTac": the maintained how-to pages the lessons link to. */
+export const HANDBOOK = "https://flexitac.github.io/doc/";

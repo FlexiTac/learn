@@ -90,7 +90,7 @@
   border-radius: 5px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
@@ -143,11 +143,17 @@
   padding: 2px 7px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--face) 88%, transparent);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   pointer-events: none;
+  /* (never under the buttons at the right, which take about 215 px: a narrow stage cuts the title short instead) */
+  max-width: calc(100% - 24px - 215px);
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .bb-kicker:lang(zh) {
   letter-spacing: 0.04em;
@@ -203,7 +209,7 @@
 .bb-show,
 .bb-pill {
   padding: 0 11px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -257,7 +263,7 @@
   padding: 3px 8px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--face) 88%, transparent);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -393,7 +399,7 @@
 }
 .bb-cap {
   margin: 0 0 7px;
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
@@ -401,7 +407,7 @@
 }
 .bb-cap:lang(zh) {
   font-family: var(--sans);
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.02em;
   text-transform: none;
 }
@@ -461,7 +467,7 @@
 }
 .bb-inside-fig text:lang(zh) {
   font-family: var(--sans);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 /* what is joined */
 .bb-conn-list {
@@ -531,7 +537,7 @@
   color: var(--ink);
 }
 .bb-sym-line .badge {
-  font-size: 9px;
+  font-size: 10.5px;
   vertical-align: 1px;
 }
 .bb-sym-hint {
@@ -546,7 +552,7 @@
   border-radius: 5px;
   background: var(--bb-bad-soft);
   color: var(--bb-bad);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.45;
   overflow-wrap: anywhere;
   -webkit-user-select: text;
@@ -564,7 +570,7 @@
 }
 .bb-done {
   margin: 0 0 8px;
-  font-size: 10.5px;
+  font-size: 12px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--muted);
@@ -624,7 +630,7 @@
   padding: 0 9px;
   border: 1px dashed var(--line-strong);
   border-radius: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--muted);
 }
 .bb-tray-list .bb-slot-empty {
@@ -764,7 +770,7 @@
   border-radius: 8px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -872,7 +878,7 @@
   background: var(--card-2);
   overflow: hidden;
   list-style: none;
-  font-size: 11.5px;
+  font-size: 12px;
   line-height: 1.42;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -910,7 +916,7 @@
 .bb-ax {
   position: absolute;
   left: 5px;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1;
   color: var(--faint);
 }
@@ -950,7 +956,8 @@
 .w-bb.is-failed .bb-kicker {
   text-transform: none;
 }
-/* (a stacked layout: the panel under the workbench; checked properly in the phone pass) */
+/* (a stacked layout: the panel under the workbench. Only in the stacked page, where the stage has no fixed height:
+   build-bench.ts narrow()) */
 .w-bb[data-narrow] {
   height: auto;
   min-height: 0;
@@ -1009,8 +1016,8 @@
   left: 0;
   top: 0;
   translate: -50% 0;
-  font-size: 10px;
-  letter-spacing: 0.08em;
+  font-size: 11px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
   padding: 1px 6px;
@@ -1020,7 +1027,7 @@
 }
 .bb-label:lang(zh) {
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.02em;
 }
 .w-bb.is-holding .bb-label {
@@ -1084,7 +1091,7 @@
 }
 .bb-card-pins {
   margin: 7px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .bb-card-pins:lang(zh) {
@@ -1107,7 +1114,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--text);
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 .bb-card-btn:lang(zh) {
@@ -1128,7 +1135,7 @@
   padding: 0 4px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  font-size: 10px;
+  font-size: 10.5px;
   color: var(--muted);
 }
 .bb-card-btn:hover {
@@ -1179,7 +1186,7 @@
 }
 .bb-coach-cap {
   margin: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1205,7 +1212,7 @@
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;

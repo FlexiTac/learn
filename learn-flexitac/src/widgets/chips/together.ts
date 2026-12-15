@@ -295,7 +295,8 @@ export function mapPicture(svg: SVGSVGElement, st0: TogetherState, W: MapWords):
   const CELL = 22;
   const PITCH = 25;
   const X0 = 26;
-  const Y0 = 24;
+  // (28: at 11 px the words "columns: drive lines" and the column numbers under them need two clear lines)
+  const Y0 = 28;
   const Wd = 228;
   const Hd = Y0 + SENSE_N * PITCH + 26;
   svg.setAttribute("viewBox", `0 0 ${Wd} ${Hd}`);

@@ -172,6 +172,7 @@ export class FigureHost {
       } catch {
         /* a page from elsewhere */
       }
+      this.hideFigNo();
       if (this.status !== "ready") this.iframe.contentWindow?.postMessage({ type: "ft:hello" }, "*");
     });
     container.append(this.iframe);
@@ -406,6 +407,23 @@ export class FigureHost {
     this.size = null;
     this.pageMode = null;
     this.load();
+  }
+
+  /** A figure's own number in its top-left corner ("Fig 5") is the standalone figures' numbering. In a lesson it only
+   *  makes a learner look for figures 1 to 4 (audit V-s1b-23), and lessons have numbers of their own, so the corner is
+   *  hidden here, from the host: the figure pages are prebuilt, and this needs no rebuild. Same origin, so the frame's
+   *  document can be styled; a page from elsewhere is left alone. */
+  private hideFigNo(): void {
+    try {
+      const doc = this.iframe.contentDocument;
+      if (!doc || doc.querySelector("style[data-host-fig]")) return;
+      const st = doc.createElement("style");
+      st.setAttribute("data-host-fig", "");
+      st.textContent = '.iso-plate-corner[data-corner="fig"]{display:none}';
+      doc.head.append(st);
+    } catch {
+      /* a page from elsewhere */
+    }
   }
 
   private load(): void {

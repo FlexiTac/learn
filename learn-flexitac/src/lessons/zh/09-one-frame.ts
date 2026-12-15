@@ -28,7 +28,6 @@ const CALLS = ROWS * PER_ROW;
 const repo16 = VARIANTS.repo16;
 const REPO16_BYTES = frameSize(repo16);
 const bits = (ch: number) => (ch & 15).toString(2).padStart(4, "0");
-const nb = (t: string) => t.replace(/ /g, "&nbsp;");
 const Q = { row: 1, col: 0 };
 const qByte = byteIndex(Q.row, Q.col) + 1;
 const Q_ROW = 6;
@@ -47,7 +46,7 @@ export const zh: LessonZh = {
     { title: `${FRAME_HZ} 帧/秒`, text: `每 ${FRAME_MS} ms 一幅完整图像，经 USB 发送` },
   ],
   overview: `
-<p>两根 FFC 排线把传感垫接到第 2.5 课的读取板（reading board）上：底层 FPC 的 ${COLS} 条驱动线接到 FPC2，在移位寄存器（shift register）旁边；顶层 FPC 的 ${ROWS} 条感应线接到 FPC1，在多路选择器（multiplexer，简称 mux）旁边。第 2.5 课最后讲到读取板上的两条通路，现在它们通到了传感垫上。读取板正在监听的感应线在传感垫上发青绿色的光，正在通电的驱动线发粉色的光，每个读数落进传感垫旁边那张图的一个方格里。像这样轮流读，第 2.3 课里就开始了。这种做法叫作<dfn data-term="time-multiplexing">分时复用（time multiplexing）</dfn>：几根线按先后顺序，为许多交叉点（crossing）服务。</p>
+<p>两根 FFC 排线把传感垫接到第 2.5 课的读取板（reading board）上：底层 FPC 的 ${COLS} 条驱动线接到 FPC2，在移位寄存器（shift register）旁边；顶层 FPC 的 ${ROWS} 条感应线接到 FPC1，在多路选择器（multiplexer，简称 mux）旁边。第 2.5 课最后讲到读取板上的两条通路，现在它们通到了传感垫上。读取板正在读的感应线在传感垫上发青绿色的光，正在通电的驱动线发粉色的光，每个读数落进传感垫旁边那张图的一个方格里。像这样轮流读，第 2.3 课里就开始了。这种做法叫作<dfn data-term="time-multiplexing">分时复用（time multiplexing）</dfn>：几根线按先后顺序，为许多交叉点（crossing）服务。</p>
 
 <p>驱动线用的是第 2.3 课那个“走动的 1”。固件往 U2 里放进一个 1，然后一直送 0；D3 上每出现一个上升沿（rising edge），这个 1 就往后走一条驱动线。因为 D3 同时也管锁存，输出总比格子晚一个时钟：第一个时钟把 1 放进第一个格子，第二个时钟才让驱动线 1 变成 HIGH。</p>
 
@@ -57,15 +56,15 @@ export const zh: LessonZh = {
 
 <p>因为驱动线的循环在感应线循环的<b>里面</b>，字节到达的顺序是：先是感应线 1（<code>i = 0</code>）的全部 ${COLS} 条驱动线，然后是感应线 2（<code>i = 1</code>）的全部 ${COLS} 条，依此类推。固件从 0 开始数，所以感应线 <i>n</i> 就是 <code>i = n − 1</code>，驱动线 <i>m</i> 就是 <code>j = m − 1</code>。交叉点 <code>(i, j)</code> 的读数总在 <code>byte index = 2 + i × ${COLS} + j</code>。这里的 2 是为了跳过帧头。图下方的条带按这个顺序显示这一帧：先是 <code>${HDR}</code>，然后每条感应线一个块；点击一个块，读取板就跳到那个交叉点。</p>
 
-<p>USB 串口传来的是一条没有尽头的字节流，帧和帧之间没有空隙。电脑开始监听时，往往落在某一帧的中间。<dfn data-term="header">帧头（header）</dfn><code>${HDR}</code>（${HEADER.join(" 和 ")}）就像一枚书签：查看器先找到这一对字节，再把接下来的 ${TAXELS} 个字节当作一幅图像。它不会再核对，所以如果两个相邻的读数恰好先是 ${HEADER[0]}、再是 ${HEADER[1]}，它就会被骗。那需要相邻交叉点之间出现一次急剧的跳变，这种情况并不常见。</p>
+<p>USB 串口传来的是一条没有尽头的字节流，帧和帧之间没有空隙。电脑开始监听时，往往落在某一帧的中间。<dfn data-term="header">帧头（header）</dfn><code>${HDR}</code>（${HEADER.join(" 和 ")}）就像一枚书签：查看器先找到这一对字节，再把接下来的 ${TAXELS} 个字节当作一幅图像。它不会再核对，所以如果两个相邻的读数恰好先是 ${HEADER[0]}、再是 ${HEADER[1]}，它就会被骗。那需要相邻交叉点之间出现一次急剧的跳变，这种情况并不常见。一帧里也没有校验和、计数和时间戳，所以帧的编号和时间要由电脑自己记。手册的 <a href="https://flexitac.github.io/doc/get-started/pyflexitac/#wire-protocol" target="_blank" rel="noopener">Wire protocol</a> 列出了这些局限。</p>
 
 <p>第 2.1 课的 <code>analogRead()</code> 读一次大约要 ${ARD_US} µs。照这个速度，光是 ${TAXELS} 次读数就要大约 ${ARD_MS} ms，是一帧 ${FRAME_MS} ms 的${TIMES}倍。所以固件把 ADC（模数转换器）加快了。ADC 的时钟是 Nano 的 ${CPU_HZ / 1e6} MHz 时钟除以一个数，这个数叫<dfn data-term="prescaler">预分频器（prescaler）</dfn>。Arduino 自带的代码把它设为 ${ARDUINO_PRESCALER}，固件则设为 ${PRESCALER}，ADC 时钟就是 ${ADC_CLOCK_HZ / 1e6} MHz。这样读一次只要大约 ${READ_US} µs，${TAXELS} 次读数只占每帧 ${FRAME_MS} ms 里的大约 ${READS_MS} ms。</p>
 
 <p>USB 链路还很宽裕。${FRAME_BYTES} 字节 × ${FRAME_HZ} 帧，就是每秒 ${BPS.toLocaleString("en-US")} 字节。串口发送每个字节要用 ${BITS_PER_BYTE} 位（一个起始位、8 个数据位和一个停止位），所以在 ${BAUD_TXT} baud 的<dfn data-term="baud">波特率（baud rate）</dfn>下，链路大约有 ${LINK_SHARE}% 的时间在忙。</p>
 
-<p>每个触觉像素（taxel）每帧只被读取一次，每次只读大约 ${READ_US} µs。一帧中第一个读数和最后一个读数相隔几毫秒，所以这幅图并不是同一瞬间拍下的，就像手机相机的“卷帘快门”。但在这段时间里，指尖移动的距离远小于一个触觉像素，所以一帧可以当作一张快照：${ROWS + COLS} 根线，${TAXELS} 个触觉像素，每 ${FRAME_MS} ms 一幅图像。</p>
+<p>每个触觉像素（taxel）每帧只被读取一次，每次只读大约 ${READ_US} µs。一帧中第一个读数和最后一个读数相隔几毫秒，所以这幅图并不是同一瞬间拍下的，就像手机相机的“卷帘快门”。但在这段时间里，指尖移动的距离远小于一个触觉像素，所以一帧可以当作一张快照：${ROWS + COLS} 根线，${TAXELS} 个触觉像素，大约每 ${FRAME_MS} ms 一幅图像。这幅图还藏着一件事：同一条感应线上的交叉点共用这条线，所以同时按下很多个时，每个的读数都会比单独按它时低一点。</p>
 
-<p>硬件仓库里还有一个 ${repo16.rows} 行的固件，它会读取多路选择器的每一个通道：2 + ${repo16.rows} × ${COLS} = ${REPO16_BYTES} 字节。电脑期望的帧大小必须和读取板发送的一致，否则帧就对不齐。这个固件把 <code>ROW_COUNT</code> 设为 ${repo16.rows}，偏移量设为 ${repo16.muxOffset}。</p>`,
+<p>硬件仓库里还有一个 ${repo16.rows} 行的固件，它会读取多路选择器的每一个通道：2 + ${repo16.rows} × ${COLS} = ${REPO16_BYTES} 字节。电脑期望的帧大小必须和读取板发送的一致，否则帧就对不齐。这个固件把 <code>ROW_COUNT</code> 设为 ${repo16.rows}，没有偏移量这项设置：它读的是通道 0–${repo16.rows - 1}，所以用在这块传感垫上时，前 ${MUX_OFFSET} 行是暗的。</p>`,
   wiring: {
     intro: `一帧期间，Nano 的每个引脚在做什么，以及 ${FRAME_BYTES} 个字节里每个字节从哪里来（字节从 1 开始数）。第 2.5 课的“接线”栏列出了读取板上的每一处连接。`,
     rows: [
@@ -117,20 +116,32 @@ export const zh: LessonZh = {
   steps: [
     {
       title: "插上传感垫",
-      text: `两根 FFC 排线把传感垫接到读取板：${COLS} 条驱动线接 FPC2（在移位寄存器旁），${ROWS} 条感应线接 FPC1（在多路选择器旁）。点<b>演示一下</b>把它插上；再<span class="only-mouse">把鼠标移到排线上</span><span class="only-touch">轻点排线</span>，点亮它的线。`,
+      try: `点“演示一下”把传感垫插上，再<span class="only-mouse">把鼠标移到</span><span class="only-touch">轻点</span>一根排线上，让它的线亮起来。`,
+      note: `两根排线把传感垫接到读取板：${COLS} 条驱动线接到移位寄存器旁边的 FPC2，${ROWS} 条感应线接到多路选择器旁边的 FPC1。`,
+      keep: `${ROWS + COLS} 根线，就够得到 ${TAXELS} 个交叉点。`,
     },
     {
       title: "扫描一帧",
-      text: `多路选择器监听一条感应线（青绿色），同时一个 HIGH 沿着驱动线移动（粉色）：每次一个交叉点。${HDR} + ${TAXELS} 个读数 = ${FRAME_BYTES} 字节，第一个读数是第 3 字节。点<b>演示一下</b>看最后一个：${nb(`第 ${FRAME_BYTES} 字节`)}。`,
+      try: `看一条感应线一直亮着，HIGH 在驱动线上一条一条往后走。再点“演示一下”看最后一个字节。`,
+      note: `读取板一次只读一个交叉点：先盯住一条感应线，让 HIGH 走完全部 ${COLS} 条驱动线，再换下一条感应线。<dfn data-term="frame">一帧（frame）</dfn>是两个<dfn data-term="header">帧头</dfn>字节 ${HDR}，加上 ${TAXELS} 个读数，每个压缩成 0–255：一共 ${FRAME_BYTES} 字节。`,
+      keep: `顺序永远不变，所以每个字节都对应一个确定的交叉点。`,
     },
     {
-      title: "按一按",
-      text: `指尖压住大约十几个交叉点。在 1/100× 速度下，一帧要一秒：扫描到这些点时，它们的方格就亮起来。点<b>演示一下</b>看真实速度：每秒 ${FRAME_HZ} 帧，一幅实时的图像。`,
+      title: "看一次按压",
+      try: `先猜哪些方格先亮，再点“演示一下”看真实速度。`,
+      note: `一个指尖大约压到十几个交叉点。放慢到 1/100，一帧要一秒钟，扫描走到哪里，那里的方格就亮起来。真实速度是每秒约 ${FRAME_HZ} 帧，比手指的动作快得多，所以看起来是一幅实时的图像。`,
+      keep: `扫描不是一瞬间完成的，但它足够快，可以当作一张快照。`,
     },
+  ],
+  goal: `读取板怎样把 ${TAXELS} 个交叉点变成一帧字节，大约每秒 ${FRAME_HZ} 次。`,
+  check: [
+    { whyNot: `字节是一条不间断的流，中间没有空隙。电脑怎么知道一幅图从哪里开始？` },
+    { whyNot: `比一比：读完一整帧要多久，手指动一下要多久。第 3 步两种速度都演示了。` },
+    { whyNot: `一帧先是 2 个帧头字节，然后每条感应线依次占 ${COLS} 个字节。从第 1 个字节数起；小 1 的那个答案是从 0 开始数的。` },
   ],
   quiz: [
     {
-      q: `字节从 1 开始数，感应线 ${Q.row + 1}（i = ${Q.row}）、驱动线 ${Q.col + 1}（j = ${Q.col}）的读数在帧的第几个字节？`,
+      q: `字节从 1 开始数，感应线 ${Q.row + 1}、驱动线 ${Q.col + 1} 的读数在帧的第几个字节？`,
       choices: [`第 ${qByte - 2} 字节`, `第 ${qByte - 1} 字节`, `第 ${qByte} 字节`, `第 ${qByte + COLS - 1} 字节`],
       why: `index = 2 + ${Q.row} × ${COLS} + ${Q.col} = ${qByte - 1}；从 0 数的 index ${qByte - 1}，就是从 1 数的第 ${qByte} 字节。`,
     },

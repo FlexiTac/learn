@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { chromePort } from "../../anatomy/scripts/chrome-port.mjs";
+import { chromePort } from "./chrome-port.mjs";
 
 let [base, outDir, lessonId, nStr, w = "1440", h = "900", scheme = "light", linkTest = ""] = process.argv.slice(2);
 if (linkTest === "-") linkTest = "";
@@ -112,7 +112,7 @@ if (hasFig) {
     await wait(k === nSteps - 1 ? 3200 : 2400);
     const errs = await J(`__ftlog.slice(${before}).filter(m=>m.type==='ft:error').map(m=>m.name+': '+m.message)`);
     const st = await lastState();
-    console.log(`  step ${k + 1}/${nSteps}: ${await ev(`document.querySelector('.steps-kicker').textContent`)} | readout: ${st?.readout ?? "-"}`);
+    console.log(`  step ${k + 1}/${nSteps}: ${await ev(`(() => { const r = document.querySelector('.cp-row.is-open'); if (!r) return undefined; const rows = [...document.querySelectorAll('.cp-row')]; return 'Step ' + (rows.indexOf(r) + 1) + ' of ' + rows.length + ' · ' + r.querySelector('.cp-row-title').textContent; })()`)} | readout: ${st?.readout ?? "-"}`);
     if (errs.length) bad(`step ${k + 1} ft:error ${errs.join("; ")}`);
     if (k === 0 && nSteps > 1) await shot("step1");
   }

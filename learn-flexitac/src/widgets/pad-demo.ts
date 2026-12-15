@@ -184,7 +184,7 @@ const S = strings(
     sim: "仿真",
     title: "同一条规则，重复 {S} × {D} 次",
     planAria: "传感垫的 {S} 条感应线和 {D} 条驱动线，以及它的触觉图。点击、轻点或拖动来移动指尖；方向键一次移动一条线，空格键播放或暂停扫描。",
-    listening: "正在听",
+    listening: "正在读",
     senseK: "感应",
     senseLine: "感应线 ",
     powered: "通电，5 V",
