@@ -3,7 +3,8 @@
 // rules can be read and tested on their own.
 //
 // The order is Lesson 1.3's: each FPC onto a lamination sheet; the Velostat onto the bottom part; the top part over it
-// (it turns face down); an extender (a connector with a socket on each side) onto each tail; a flat cable into each
+// (it turns face down), and the finished pad turned over on its way to the board (toBoard, the widget's own move: it
+// puts each tail in front of its socket); an extender (a connector with a socket on each side) onto each tail; a flat cable into each
 // extender, then its free end to the board's socket; the Nano into the board. A drop that cannot happen (a part on the wrong place, a step too early) changes nothing and says why.
 import { BOARD, CABLE, nanoSeat, PAD_SPOT, PLUG, portOnBoard, SHEET, SNAP, SPOT, START, TAIL, type P2, type Socket } from "./geometry";
 
@@ -25,6 +26,8 @@ export interface Assembly {
   velo: boolean;
   /** the top part is closed over it: the pad */
   closed: boolean;
+  /** the pad is turned over (toBoard): the bottom part face down on top, both tails pointing left */
+  turned: boolean;
   /** a connector on its tail (c32 on the bottom FPC's, c16 on the top FPC's) */
   plugged: Record<Conn, boolean>;
   cable: Record<Cable, { a: End; b: End }>;
@@ -39,6 +42,7 @@ export const START_ASSEMBLY = (): Assembly => ({
   lam: { top: null, bot: null },
   velo: false,
   closed: false,
+  turned: false,
   plugged: { c16: false, c32: false },
   cable: { f16: { a: { at: [...START.f16.a] }, b: { at: [...START.f16.b] } }, f32: { a: { at: [...START.f32.a] }, b: { at: [...START.f32.b] } } },
   nano: false,
@@ -58,10 +62,14 @@ export const fpcAt = (a: Assembly, f: Fpc): P2 => {
 };
 /** The pad's centre (the bottom part's), once closed. */
 export const padAt = (a: Assembly): P2 => fpcAt(a, "bot");
+/** A point of the pad (relative to its centre, as the pad is closed) where it is now: mirrored once it is turned over. */
+const onPad = (a: Assembly, d: P2): P2 => add(padAt(a), a.turned ? [-d[0], d[1]] : d);
 /** Where a tail's gold fingers are now. */
-export const tailAt = (a: Assembly, f: Fpc): P2 => add(fpcAt(a, f), f === "bot" ? TAIL.bot.at : a.closed ? TAIL.topPad.at : TAIL.topUp.at);
+export const tailAt = (a: Assembly, f: Fpc): P2 => (f === "bot" ? onPad(a, TAIL.bot.at) : a.closed ? onPad(a, TAIL.topPad.at) : add(fpcAt(a, f), TAIL.topUp.at));
+/** Where a connector sits once it is on its tail. */
+export const plugAt = (a: Assembly, c: Conn): P2 => onPad(a, PLUG[c].at);
 /** A connector's centre (on its tail, or loose). */
-export const connAt = (a: Assembly, c: Conn): P2 => (a.plugged[c] ? add(padAt(a), PLUG[c].at) : a.pos[c]);
+export const connAt = (a: Assembly, c: Conn): P2 => (a.plugged[c] ? plugAt(a, c) : a.pos[c]);
 /** A port's mouth: the connector's cable side (toward the viewer), or a board socket's. */
 export const portAt = (a: Assembly, p: Port): P2 => (p === "c16" || p === "c32" ? add(connAt(a, p), [0, 6.2]) : portOnBoard(p));
 export const nanoAt = (a: Assembly): P2 => (a.nano ? nanoSeat() : a.pos.nano);
@@ -115,11 +123,14 @@ export function moveUnit(a: Assembly, g: Grab, p: P2): Assembly {
   return b;
 }
 
-/** The closed pad, moved to its place in front of the board (PAD_SPOT), with all it carries; null when it is not closed
- *  or is there already. The widget does this once, right after the sandwich closes. */
+/** The closed pad, turned over and moved to its place by the board (PAD_SPOT), with all it carries; null when it is not
+ *  closed or is turned over already. The widget does this once, right after the sandwich closes (and for a saved bench
+ *  that was closed before the pad was turned over at all). */
 export function toBoard(a: Assembly): Assembly | null {
-  if (!a.closed || dist(padAt(a), PAD_SPOT) < 0.5) return null;
-  return moveUnit(a, { kind: "item", id: "bot" }, PAD_SPOT);
+  if (!a.closed || a.turned) return null;
+  const b = moveUnit(a, { kind: "item", id: "bot" }, PAD_SPOT);
+  b.turned = true;
+  return b;
 }
 
 // ------------------------------------------------------------------ dropping
@@ -196,7 +207,7 @@ export function drop(a0: Assembly, g: Grab, p: P2, hand: P2 = p): Drop {
     if (id === "bot" && !a0.closed && a0.lam.top && dist(p, fpcAt(a0, "top")) < SNAP.big) return none("close-under", fpcAt(a0, "top"));
     // a connector onto its tail
     if (id === "c16" || id === "c32") {
-      // (the two tails end 11 mm apart: the nearer one counts)
+      // (the two tails end 21 mm apart: the nearer one counts)
       const near = (["bot", "top"] as Fpc[]).filter((f) => dist(p, tailAt(a0, f)) <= SNAP.small + 4).sort((f, h) => dist(p, tailAt(a0, f)) - dist(p, tailAt(a0, h)));
       for (const f of near.slice(0, 1)) {
         if (!a0.closed) return none("conn-open", tailAt(a0, f));
@@ -220,7 +231,7 @@ export function drop(a0: Assembly, g: Grab, p: P2, hand: P2 = p): Drop {
   const c = g.id;
   const ports: Port[] = ["c32", "c16", "fpc2", "fpc1"];
   const endsMoved: ("a" | "b")[] = g.kind === "end" ? [g.end] : ["a", "b"];
-  // (the nearest port within reach: the two connectors' ports are 11 mm apart)
+  // (the nearest port within reach: the two connectors' ports are 21 mm apart)
   const near = g.kind === "end" ? endAt(moved, c, g.end) : hand;
   const inReach = ports.filter((q) => dist(near, portAt(a0, q)) <= SNAP.small + 4).sort((q, r) => dist(near, portAt(a0, q)) - dist(near, portAt(a0, r)));
   for (const port of inReach.slice(0, 1)) {

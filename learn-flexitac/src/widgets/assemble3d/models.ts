@@ -1,7 +1,7 @@
 // Lesson 1.4's parts in 3D, built in the root's z-up frame (mm; x right, y = -Y away from the viewer, z up):
 //   FPCs        a fine grid plane with the Gerber's artwork on canvas (@shared/data/fpc_*.json: outline, windows,
 //               slots, electrodes, fanout traces, gold fingers, silkscreen, stiffeners), a copper side and a back, cut
-//               out by the picture's alpha; the grid lets the top tail bend up over a connector (setBend)
+//               out by the picture's alpha. The top FPC's tail is drawn shorter than the Gerber's (shortTail)
 //   sheets      clear lamination film; the Velostat, a black square
 //   connectors  an extender: a small black board with a 0.5 mm flip-lock socket on each side (the kit's ffcConnector)
 //   cables      a flat white ribbon with blue stiffened ends along any path (setPath)
@@ -16,7 +16,7 @@ import silkBot from "@shared/data/fpc_bot_silk.json";
 import silkTop from "@shared/data/fpc_top_silk.json";
 import { components as BOARD_PARTS, header as BOARD_HEADER } from "@shared/data/board.json";
 import { Bins, chipResistor, ffcConnector, icPackage, markIC, socketRow, stdPins, T, topDecal } from "../build3d/models/kit";
-import { BOARD, CABLE, CONN, SHEET, SOCK, SOCKETS, VELO, type P2 } from "../assemble/geometry";
+import { BOARD, CABLE, CONN, SHEET, SOCK, SOCKETS, TOP_TAIL_CUT, VELO, type P2 } from "../assemble/geometry";
 
 type Pts = number[][];
 interface FpcData {
@@ -43,14 +43,45 @@ const STIFF_EDGE = "#4a1606";
 // ------------------------------------------------------------------ an FPC
 export interface FpcModel {
   group: THREE.Group;
-  /** Raise the tail past the bend (local z; the caller gives the sign for a part turned face down). */
-  setBend(h: number): void;
   /** Boxes (local frame) a pointer can take it by: the electrode block and the tail. */
   hits: THREE.Box3[];
 }
+/** The top FPC's Gerber x of: the electrode block's edge the tail leaves from, the finger tab's inner edge, and a line
+ *  the tail's end lies wholly beyond (the tab, its two stiffeners, the fingers, each trace's last bend). Between the
+ *  line and the block the strip carries only straight traces and the silkscreen's three lines of text. */
+const TOP_TAIL = { block: -12.13, tab: -63.17, end: -61 };
+/** The top FPC with its tail TOP_TAIL_CUT shorter (../assemble/geometry.ts says why): the tail's end moves in, the
+ *  straight traces get shorter, and the text, 25.8 mm long on a strip that is left 27.5 mm, is drawn smaller in its
+ *  middle. */
+function shortTail(d: FpcData, silk: Silk): [FpcData, Silk] {
+  const S = TOP_TAIL_CUT;
+  const mx = (x: number) => (x <= TOP_TAIL.end ? x + S : x);
+  const pts = (p: Pts): Pts => p.map(([x, y]) => [mx(x), y]);
+  const rect = <R extends { x0: number; x1: number }>(r: R): R => ({ ...r, x0: mx(r.x0), x1: mx(r.x1) });
+  const outline = pts(d.outline.pts);
+  const [, by0, , by1] = d.outline.bbox;
+  const xs = outline.map((p) => p[0]);
+  // the text: about its own middle, into the middle of the strip, 2.2 mm clear of the block and of the tab
+  const all = silk.regions.flatMap((r) => r.pts);
+  const lo = (k: number) => all.reduce((m, p) => Math.min(m, p[k]), Infinity);
+  const hi = (k: number) => all.reduce((m, p) => Math.max(m, p[k]), -Infinity);
+  const [tx, ty] = [(lo(0) + hi(0)) / 2, (lo(1) + hi(1)) / 2];
+  const room = TOP_TAIL.block - (TOP_TAIL.tab + S);
+  const k = Math.min(1, (room - 4.4) / (hi(0) - lo(0)));
+  const cx = (TOP_TAIL.block + TOP_TAIL.tab + S) / 2;
+  return [
+    {
+      ...d,
+      outline: { pts: outline, bbox: [Math.min(...xs), by0, Math.max(...xs), by1] },
+      fingers: { rects: d.fingers.rects.map(rect) },
+      fanout: { traces: d.fanout.traces.map((t) => ({ ...t, pts: pts(t.pts) })) },
+      stiffeners: d.stiffeners.map((s) => ({ pts: pts(s.pts) })),
+    },
+    { regions: silk.regions.map((r) => ({ ...r, pts: r.pts.map(([x, y]) => [cx + (x - tx) * k, ty + (y - ty) * k]) })) },
+  ];
+}
 export function buildFpc(which: "top" | "bot", maxAniso: number): FpcModel {
-  const d = (which === "top" ? fpcTop : fpcBot) as unknown as FpcData;
-  const silk = (which === "top" ? silkTop : silkBot) as unknown as Silk;
+  const [d, silk] = which === "top" ? shortTail(fpcTop as unknown as FpcData, silkTop as unknown as Silk) : [fpcBot as unknown as FpcData, silkBot as unknown as Silk];
   const [bx0, by0, bx1, by1] = d.outline.bbox;
   const M = 1;
   const x0 = bx0 - M;
@@ -157,12 +188,8 @@ export function buildFpc(which: "top" | "bot", maxAniso: number): FpcModel {
   };
   const tf = tex(cf);
   const tb = tex(cb);
-  // a grid fine enough to bend smoothly (1.2 mm cells)
-  const nx = Math.ceil(W / 1.2);
-  const ny = Math.ceil(H / 1.2);
-  const geo = new THREE.PlaneGeometry(W, H, nx, ny);
+  const geo = new THREE.PlaneGeometry(W, H);
   geo.translate(x0 + W / 2, y0 + H / 2, 0);
-  const base = Float32Array.from(geo.attributes.position.array as Float32Array);
   const mat = (map: THREE.Texture, side: THREE.Side) =>
     new THREE.MeshPhysicalMaterial({ map, side, alphaTest: 0.5, roughness: 0.4, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.32, specularIntensity: 0.7 });
   const front = new THREE.Mesh(geo, mat(tf, THREE.FrontSide));
@@ -172,28 +199,14 @@ export function buildFpc(which: "top" | "bot", maxAniso: number): FpcModel {
   front.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: tf, alphaTest: 0.5, side: THREE.DoubleSide });
   const group = new THREE.Group();
   group.add(front, back);
-  const setBend = (h: number) => {
-    const p = geo.attributes.position as THREE.BufferAttribute;
-    const { x0: b0, x1: b1 } = BEND_LOCAL;
-    for (let i = 0; i < p.count; i++) {
-      const x = base[i * 3];
-      const u = Math.min(1, Math.max(0, (b0 - x) / (b0 - b1)));
-      p.setZ(i, h * u * u * (3 - 2 * u));
-    }
-    p.needsUpdate = true;
-    geo.computeVertexNormals();
-    geo.computeBoundingSphere();
-  };
   // (what a pointer can take it by: the electrode block, and the tail as one box: the bottom FPC's A shape, the top
   // FPC's strip and its finger block)
   const hits =
     which === "top"
-      ? [new THREE.Box3(new THREE.Vector3(-12.2, -33.2, -0.6), new THREE.Vector3(12, 32.3, 0.6)), new THREE.Box3(new THREE.Vector3(-69.8, -43.9, -0.6), new THREE.Vector3(12, -33, 0.6))]
+      ? [new THREE.Box3(new THREE.Vector3(-12.2, -33.2, -0.6), new THREE.Vector3(12, 32.3, 0.6)), new THREE.Box3(new THREE.Vector3(bx0 - 0.13, -43.9, -0.6), new THREE.Vector3(12, -33, 0.6))]
       : [new THREE.Box3(new THREE.Vector3(-12.3, -32.1, -0.6), new THREE.Vector3(13.7, 32.1, 0.6)), new THREE.Box3(new THREE.Vector3(13, -34.1, -0.6), new THREE.Vector3(70.1, 20.4, 0.6))];
-  return { group, setBend, hits };
+  return { group, hits };
 }
-/** Where the top FPC's tail bends (its own Gerber x), so it rides over the 32-pin connector in the pad. */
-const BEND_LOCAL = { x0: -40, x1: -49 };
 
 // ------------------------------------------------------------------ the sheets and the Velostat
 export function buildSheet(): THREE.Group {

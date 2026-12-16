@@ -38,6 +38,7 @@ import {
   met,
   moveUnit,
   next,
+  plugAt,
   portAt,
   STAGE_ORDER,
   STAGES,
@@ -97,7 +98,7 @@ const S = strings(
     "do.bot": "Drag the bottom FPC (32 lines) onto a lamination sheet.",
     "do.velo": "Lay the Velostat on the bottom part, over its electrodes.",
     "do.sandwich": "Drag the top part onto the bottom part. It turns face down onto the Velostat.",
-    "do.extender": "Push an extender onto each tail: the 32-pin one on the bottom tail, the 16-pin one on the top tail.",
+    "do.extender": "Push an extender onto each tail: the 32-pin one on the wide tail, the 16-pin one on the narrow tail.",
     "do.ffc": "Plug each flat cable into its extender: the 32-pin cable into the 32-pin one, the 16-pin into the 16-pin.",
     "do.board": "Take each cable's free end to the board: the 32-pin cable to FPC2, the 16-pin cable to FPC1.",
     "do.nano": "Drop the Arduino Nano into the board's two sockets, its USB toward you.",
@@ -121,8 +122,8 @@ const S = strings(
     "info.bot": "Bottom FPC: 32 copper drive lines, and an A-shaped tail that ends in 32 gold fingers.",
     "info.sheet": "Lamination sheet: clear film, sticky on one side. It gives the thin FPC a flat, stiff back.",
     "info.velo": "Velostat: a black film whose resistance falls where it is pressed. It goes between the two grids of lines.",
-    "info.c16": "16-pin extender: a tiny board with a socket on each side. The top tail goes into one, the 16-pin cable into the other.",
-    "info.c32": "32-pin extender: the same, 32 pins wide. The bottom tail goes into one side, the 32-pin cable into the other.",
+    "info.c16": "16-pin extender: a tiny board with a socket on each side. The narrow tail goes into one, the 16-pin cable into the other.",
+    "info.c32": "32-pin extender: the same, 32 pins wide. The wide tail goes into one side, the 32-pin cable into the other.",
     "info.f16": "16-pin flat cable (FFC), 0.5 mm pitch: it carries the 12 sense lines to the board's FPC1 socket.",
     "info.f32": "32-pin flat cable: it carries the 32 drive lines to the board's FPC2 socket.",
     "info.nano": "Arduino Nano: it runs the scan and sends every frame to the computer over USB.",
@@ -131,9 +132,9 @@ const S = strings(
     "ok.lam-top": "The top FPC is on its sheet: that is the top part.",
     "ok.lam-bot": "The bottom FPC is on its sheet: that is the bottom part.",
     "ok.velo": "The Velostat covers the bottom part's electrodes.",
-    "ok.close": "The top part turns face down onto the Velostat: its 12 lines cross the bottom part's 32. That is the pad.",
-    "ok.plug-c32": "The 32-pin extender is on the bottom tail.",
-    "ok.plug-c16": "The 16-pin extender is on the top tail. Its tail rises over the 32-pin extender.",
+    "ok.close": "The top part turns face down onto the Velostat: its 12 lines cross the bottom part's 32. That is the pad. It turns over on its way to the board, so each tail ends in front of its socket.",
+    "ok.plug-c32": "The 32-pin extender is on the wide tail, in front of FPC2.",
+    "ok.plug-c16": "The 16-pin extender is on the narrow tail, beside the 32-pin one and in front of FPC1.",
     "ok.ffc-f32": "The 32-pin cable is in its extender. Its free end goes to FPC2.",
     "ok.ffc-f16": "The 16-pin cable is in its extender. Its free end goes to FPC1.",
     "ok.board-f32": "The 32-pin cable reaches FPC2: the 32 drive lines are on the board.",
@@ -155,8 +156,8 @@ const S = strings(
     "no.close-bare": "Put both FPCs on their lamination sheets first.",
     "no.close-under": "Bring the top part to the bottom part: it is the top part that turns face down onto the Velostat.",
     "no.conn-open": "Close the sandwich first. The tails get their extenders after that.",
-    "no.conn-wrong16": "Too narrow: the bottom tail has 32 gold fingers. It takes the 32-pin extender.",
-    "no.conn-wrong32": "The top tail has 12 gold fingers. It takes the 16-pin extender.",
+    "no.conn-wrong16": "Too narrow: this tail has 32 gold fingers. It takes the 32-pin extender.",
+    "no.conn-wrong32": "This tail has 12 gold fingers. It takes the 16-pin extender.",
     "no.port-loose": "Push this extender onto its tail first. Then the cable goes into its other side.",
     "no.cable-wrong16": "That socket is 32 pins wide. The 16-pin cable goes to the 16-pin extender and FPC1.",
     "no.cable-wrong32": "That socket is 16 pins wide. The 32-pin cable goes to the 32-pin extender and FPC2.",
@@ -166,8 +167,8 @@ const S = strings(
     "hint.lam-top": "Drag the top FPC (12 sense lines) onto the other lamination sheet.",
     "hint.velo": "Lay the Velostat on the bottom part, over its electrodes.",
     "hint.close": "Drag the top part onto the bottom part. It turns face down, so its copper meets the Velostat.",
-    "hint.plug-c32": "Push the 32-pin extender onto the bottom tail, the wide one with 32 gold fingers.",
-    "hint.plug-c16": "Push the 16-pin extender onto the top tail's 12 gold fingers.",
+    "hint.plug-c32": "Push the 32-pin extender onto the wide tail, the one with 32 gold fingers.",
+    "hint.plug-c16": "Push the 16-pin extender onto the narrow tail, the one with 12 gold fingers.",
     "hint.ffc-f32": "Plug the 32-pin cable into the 32-pin extender.",
     "hint.ffc-f16": "Plug the 16-pin cable into the 16-pin extender.",
     "hint.board-f32": "Take the 32-pin cable's free end to FPC2 on the reading board.",
@@ -207,7 +208,7 @@ const S = strings(
     "do.bot": "把下层 FPC（32 条线）拖到一张覆膜上。",
     "do.velo": "把 Velostat 铺到下层片上，盖住它的电极。",
     "do.sandwich": "把上层片拖到下层片上。它会翻过来，铜面朝下盖住 Velostat。",
-    "do.extender": "每条尾线插一块转接板：32 针的插下层尾线，16 针的插上层尾线。",
+    "do.extender": "每条尾线插一块转接板：32 针的插宽尾线，16 针的插窄尾线。",
     "do.ffc": "把每根排线插到它的转接板上：32 针排线插 32 针转接板，16 针插 16 针。",
     "do.board": "把每根排线空着的一头接到读取板：32 针排线接 FPC2，16 针排线接 FPC1。",
     "do.nano": "把 Arduino Nano 插进读取板的两排座子，USB 口朝向你。",
@@ -229,8 +230,8 @@ const S = strings(
     "info.bot": "下层 FPC：32 条铜驱动线，加一条 A 字形的尾线，尾端是 32 根金手指。",
     "info.sheet": "覆膜：一面带胶的透明膜。它给薄薄的 FPC 一个平整、挺括的背面。",
     "info.velo": "Velostat：一张黑色薄膜，哪里被压，哪里的电阻就变小。它夹在两层线中间。",
-    "info.c16": "16 针转接板：一块小板，两边各有一个座子。上层尾线插一边，16 针排线插另一边。",
-    "info.c32": "32 针转接板：一样的东西，宽到 32 针。下层尾线插一边，32 针排线插另一边。",
+    "info.c16": "16 针转接板：一块小板，两边各有一个座子。窄尾线插一边，16 针排线插另一边。",
+    "info.c32": "32 针转接板：一样的东西，宽到 32 针。宽尾线插一边，32 针排线插另一边。",
     "info.f16": "16 针排线（FFC），间距 0.5 mm：把 12 条感应线送到读取板的 FPC1 座子。",
     "info.f32": "32 针排线：把 32 条驱动线送到读取板的 FPC2 座子。",
     "info.nano": "Arduino Nano：它负责扫描，再通过 USB 把每一帧送到电脑。",
@@ -238,9 +239,9 @@ const S = strings(
     "ok.lam-top": "上层 FPC 贴到覆膜上了：这就是上层片。",
     "ok.lam-bot": "下层 FPC 贴到覆膜上了：这就是下层片。",
     "ok.velo": "Velostat 盖住了下层片的电极。",
-    "ok.close": "上层片翻面盖到 Velostat 上：它的 12 条线和下层片的 32 条线十字交叉。这就是传感垫。",
-    "ok.plug-c32": "32 针转接板插到了下层尾线上。",
-    "ok.plug-c16": "16 针转接板插到了上层尾线上。这条尾线从 32 针转接板上方翘过去。",
+    "ok.close": "上层片翻面盖到 Velostat 上：它的 12 条线和下层片的 32 条线十字交叉。这就是传感垫。它在移到读取板旁边的路上会整块翻个面，让每条尾线正对自己的座子。",
+    "ok.plug-c32": "32 针转接板插到了宽尾线上，正对着 FPC2。",
+    "ok.plug-c16": "16 针转接板插到了窄尾线上，就在 32 针转接板旁边，正对着 FPC1。",
     "ok.ffc-f32": "32 针排线插进了它的转接板。空着的一头要接到 FPC2。",
     "ok.ffc-f16": "16 针排线插进了它的转接板。空着的一头要接到 FPC1。",
     "ok.board-f32": "32 针排线接到了 FPC2：32 条驱动线连上了读取板。",
@@ -259,8 +260,8 @@ const S = strings(
     "no.close-bare": "先把两块 FPC 都贴到覆膜上。",
     "no.close-under": "要把上层片拿到下层片上：翻面盖到 Velostat 上的是上层片。",
     "no.conn-open": "先把三明治合上，然后再给尾线插转接板。",
-    "no.conn-wrong16": "太窄了：下层尾线有 32 根金手指，要用 32 针转接板。",
-    "no.conn-wrong32": "上层尾线只有 12 根金手指，要用 16 针转接板。",
+    "no.conn-wrong16": "太窄了：这条尾线有 32 根金手指，要用 32 针转接板。",
+    "no.conn-wrong32": "这条尾线只有 12 根金手指，要用 16 针转接板。",
     "no.port-loose": "先把这块转接板插到它的尾线上，排线再插到它的另一边。",
     "no.cable-wrong16": "这个座子是 32 针宽的。16 针排线要接 16 针转接板和 FPC1。",
     "no.cable-wrong32": "这个座子是 16 针宽的。32 针排线要接 32 针转接板和 FPC2。",
@@ -269,8 +270,8 @@ const S = strings(
     "hint.lam-top": "把上层 FPC（12 条感应线）拖到另一张覆膜上。",
     "hint.velo": "把 Velostat 铺到下层片上，盖住它的电极。",
     "hint.close": "把上层片拖到下层片上。它会翻过来，铜面朝下贴住 Velostat。",
-    "hint.plug-c32": "把 32 针转接板插到下层尾线上，就是有 32 根金手指的那条宽尾线。",
-    "hint.plug-c16": "把 16 针转接板插到上层尾线的 12 根金手指上。",
+    "hint.plug-c32": "把 32 针转接板插到宽尾线上，就是有 32 根金手指的那条。",
+    "hint.plug-c16": "把 16 针转接板插到窄尾线上，就是有 12 根金手指的那条。",
     "hint.ffc-f32": "把 32 针排线插到 32 针转接板上。",
     "hint.ffc-f16": "把 16 针排线插到 16 针转接板上。",
     "hint.board-f32": "把 32 针排线空着的一头接到读取板的 FPC2 上。",
@@ -349,7 +350,12 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const a = JSON.parse(raw) as Assembly;
-        if (a && a.pos && a.lam && a.cable && a.plugged) return a;
+        if (a && a.pos && a.lam && a.cable && a.plugged) {
+          // (a bench saved before the pad was turned over on its way to the board, 2026-12-15, or left just as the
+          // sandwich closed: a closed pad is a turned pad, at its place by the board)
+          a.turned = Boolean(a.turned);
+          return toBoard(a) ?? a;
+        }
       }
     } catch {
       /* fresh */
@@ -463,6 +469,18 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
   let lastNow = stagesNow(a).join();
   let followTimer = 0;
   let slideNext = false;
+  /** Just closed, the pad turns over and goes to its place by the board: once what closed it has settled (follow), or
+   *  at once (glide 0) when the learner is already on to the next thing, which is not to find the pad where it will
+   *  not stay. */
+  const slideNow = (glide: number) => {
+    if (!slideNext) return;
+    slideNext = false;
+    const b = toBoard(a);
+    if (!b) return;
+    a = b;
+    scene.show(a, { glide });
+    save();
+  };
   const fly = (v: View) => {
     window.clearTimeout(followTimer);
     framed = v;
@@ -480,16 +498,8 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
         followTimer = window.setTimeout(go, 150);
         return;
       }
-      // (just closed: the pad slides to its place in front of the board as the camera moves on)
-      if (slideNext) {
-        slideNext = false;
-        const b = toBoard(a);
-        if (b) {
-          a = b;
-          scene.show(a, { glide: reduced ? 0 : 800 });
-          save();
-        }
-      }
+      // (just closed: the pad turns over and goes to its place by the board as the camera moves on)
+      slideNow(reduced ? 0 : 900);
       if (viewNow() !== framed) fly(viewNow());
     };
     followTimer = window.setTimeout(go, 450);
@@ -580,7 +590,6 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
   };
   /** Where a move's target lies, as a rectangle on the mat (plan). */
   const placeRect = (t: Move["target"] | "conn-c16" | "conn-c32"): Rect => {
-    const pad = fpcAt(a, "bot");
     switch (t) {
       case "sheetA":
       case "sheetB":
@@ -588,9 +597,9 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
       case "bot":
         return { c: fpcAt(a, "bot"), w: VELO.w + 2, d: VELO.h + 2, z: 0.6 };
       case "tail-bot":
-        return { c: [pad[0] + PLUG.c32.at[0], pad[1] + PLUG.c32.at[1]], w: CONN.c32.w + 2, d: CONN.d + 1, z: 3 };
+        return { c: plugAt(a, "c32"), w: CONN.c32.w + 2, d: CONN.d + 1, z: 3 };
       case "tail-top":
-        return { c: [pad[0] + PLUG.c16.at[0], pad[1] + PLUG.c16.at[1]], w: CONN.c16.w + 2, d: CONN.d + 1, z: 5.5 };
+        return { c: plugAt(a, "c16"), w: CONN.c16.w + 2, d: CONN.d + 1, z: 3 };
       case "c16":
       case "c32": {
         const p = portAt(a, t);
@@ -727,6 +736,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
           },
     );
   coachDo.addEventListener("click", () => {
+    slideNow(0);
     const m = next(a);
     if (!m) return;
     const d = drop(a, m.grab, m.to, m.to);
@@ -839,6 +849,7 @@ export function mount(el: HTMLElement, ctx: WidgetCtx): WidgetInstance {
     "pointerdown",
     (e) => {
       if (e.button !== 0 || (e.target as HTMLElement).closest("button, a, .ab-coach, .ab-track, .ab-done")) return;
+      slideNow(0);
       const hit = scene.pick(e.clientX, e.clientY);
       const g = grabOf(hit);
       down = { x: e.clientX, y: e.clientY, hit, id: e.pointerId };

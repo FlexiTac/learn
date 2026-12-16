@@ -86,8 +86,9 @@ spot, ${TAXELS} in all, and that is the pad. Lesson 1.3 then seals the edges wit
 slide; this bench leaves the tape out.</p>
 <p data-step="1">Each FPC ends in a tail of gold fingers. The bottom tail has ${COLS} and takes the 32-pin extender, a tiny board
 with a socket on each side. The top tail has ${ROWS}, and its extender is the 16-pin one, with four positions left
-empty. On the real pad both tails leave the same corner, so the top tail is lifted over the wide extender to reach its
-own; the bench draws it that way.</p>
+empty. On the real pad both tails end at the same corner, and the top tail is lifted over the wide extender to reach
+its own. The bench draws the top tail shorter and turns the finished pad over on its way to the board, so the two
+extenders lie side by side, each in front of its own socket.</p>
 <p data-step="1">A flat flexible cable (FFC) goes into the free side of each extender, and its other end into the reading board. The
 16-pin cable carries the sense lines to
 FPC1, which leads to the multiplexer. The 32-pin cable carries the drive lines to FPC2, which leads to the four shift

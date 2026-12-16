@@ -2,8 +2,9 @@
 // studio light), the two lamination sheets taped down in the work area, the rest waiting in the parts box, the reading
 // board in front. The learner turns the view (drag on empty space), zooms (wheel) and pans (right drag); the widget
 // (../assemble-bench.ts) decides what a drag does, through the rules in ../assemble/engine.ts. This file draws an
-// Assembly (show), moves what changed (a short glide; the top part turns face down onto the pad with a half turn), and
-// answers "what is under the pointer" and "where on the mat is it".
+// Assembly (show), moves what changed (a short glide; the top part turns face down onto the pad with a half turn, and
+// the finished pad turns over as one piece on its way to the board), and answers "what is under the pointer" and
+// "where on the mat is it".
 //
 // Frames: plan millimetres, x right, Y toward the viewer, z up from the mat's top. The models are built z-up with
 // y = -Y (as the Gerbers and board.json are), under `root`, which turns that into three.js's y-up world.
@@ -13,8 +14,8 @@ import type { Theme } from "../../types";
 import { Bins, makeMaterials } from "../build3d/models/kit";
 import { buildNano, NANO } from "../build3d/models/nano";
 import { NANO_PCB } from "../build3d/models/nano-pcb";
-import { BEND, BOARD, BOARD_PORT_Z, CONN, LAYOUT, NANO_CENTRE, nanoSeat, PLUG, portOnBoard, SHEET, Z, type P2 } from "../assemble/geometry";
-import { fpcAt, type Assembly, type Cable, type Grab, type Item, type Port } from "../assemble/engine";
+import { BOARD, BOARD_PORT_Z, CONN, LAYOUT, NANO_CENTRE, nanoSeat, PLUG, portOnBoard, SHEET, Z, type P2 } from "../assemble/geometry";
+import { connAt, fpcAt, type Assembly, type Cable, type Grab, type Item, type Port } from "../assemble/engine";
 import { buildBoard, buildCable, buildConnector, buildFpc, buildSheet, buildVelostat } from "./models";
 
 export type P3 = [number, number, number];
@@ -22,8 +23,10 @@ export type Hit = { kind: "item"; id: Item } | { kind: "cable"; id: Cable } | { 
 export type View = "all" | "velostat" | "close" | "connect" | "ffc" | "cables" | "nano" | "end";
 
 /** The mat (plan mm) and its printed scale. */
-// (the start layout and a wide margin round it, so the angled views never reach its edge)
-const MAT = { x0: -340, x1: 250, y0: -190, y1: 290, t: 2.2, r: 9, px: 4 };
+// (the start layout, the pad's place to the board's right, and a wide margin round them, so the angled views never
+// reach its edge. The far side most of all: in a narrow stage the view of the extenders' stop, 275 mm wide over a tall
+// progress card, looks 330 mm past the parts)
+const MAT = { x0: -340, x1: 340, y0: -400, y1: 290, t: 2.2, r: 9, px: 4 };
 const D2R = Math.PI / 180;
 const THEMES = {
   light: { sun: 2.6, hemi: [0.75, "#ffffff", "#cfd0d3"] as const, env: 0.85, rim: 0, envBg: "#d9dadd", floor: "#3c4238", floorOp: 0.2, mat: "#33627e", matLine: "#e3f1fa", matSide: "#264b61" },
@@ -36,17 +39,18 @@ const VIEWS: Record<View, { x0: number; x1: number; y0: number; y1: number; z1: 
   // (the Velostat, bottom left, and the two parts on their sheets)
   velostat: { x0: LAYOUT.x0 - 3, x1: 45, y0: LAYOUT.y0 - 4, y1: LAYOUT.y1 + 3, z1: 4 },
   // (the two parts on their sheets)
-  close: { x0: -146, x1: 45, y0: -6, y1: 80, z1: 6 },
-  // (the pad in front of the board, geometry.ts PAD_SPOT, its tails, and the extenders waiting bottom left)
-  connect: { x0: -142, x1: 68, y0: -30, y1: 150, z1: 8 },
+  close: { x0: -138, x1: 38, y0: -6, y1: 80, z1: 6 },
+  // (the pad by the board, geometry.ts PAD_SPOT: turned over, to the board's right and beyond it, its tails pointing
+  // left; and the extenders waiting bottom left)
+  connect: { x0: -142, x1: 133, y0: -34, y1: 150, z1: 8 },
   // (the extenders on their tails and the two cables)
-  ffc: { x0: -112, x1: 70, y0: -30, y1: 152, z1: 10 },
+  ffc: { x0: -112, x1: 133, y0: -34, y1: 152, z1: 10 },
   // (the cables from the pad to the board, their free ends lying over it)
-  cables: { x0: -26, x1: 90, y0: -30, y1: 150, z1: 12 },
+  cables: { x0: 14, x1: 133, y0: -34, y1: 150, z1: 12 },
   // (the Nano and the board)
   nano: { x0: -14, x1: 86, y0: 56, y1: 150, z1: 14 },
   // (everything put together: the pad, its cables and the whole board)
-  end: { x0: -26, x1: 88, y0: -30, y1: 146, z1: 14 },
+  end: { x0: 14, x1: 133, y0: -34, y1: 146, z1: 14 },
 };
 
 type Obj = "sheetA" | "sheetB" | "top" | "bot" | "velo" | "c16" | "c32" | "nano";
@@ -59,7 +63,14 @@ interface Pose {
   flip: number;
   /** the Nano in the board */
   seat: number;
+  /** part of the pad, turned over with it (0..1: the other way round, a half turn about the middle of the stack) */
+  turn: number;
+  /** lifted in the hand (mm) */
+  up: number;
 }
+/** The middle of the closed pad's stack (mm above the mat): the pad turns over about it, so what lay at z lies at
+ *  2 x PAD_MID - z afterwards and the layers never pass through each other. */
+const PAD_MID = (Z.topSheet + SHEET.t) / 2;
 
 export interface AsmScene {
   canvas: HTMLCanvasElement;
@@ -330,23 +341,25 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
   /** Where every part should be for an assembly (and what is lifted, in the hand). */
   const posesOf = (a: Assembly, held: Set<Obj>): Record<Obj, Pose> => {
     const P = {} as Record<Obj, Pose>;
-    const lift = (o: Obj, p: Pose): Pose => (held.has(o) ? { ...p, z: p.z + 7 } : p);
-    const pose = (o: Obj, xy: P2, z: number, flip = 0, seat = 0) => (P[o] = lift(o, { x: xy[0], Y: xy[1], z, flip, seat }));
+    const pose = (o: Obj, xy: P2, z: number, flip = 0, seat = 0, turn = 0) => (P[o] = { x: xy[0], Y: xy[1], z, flip, seat, turn, up: held.has(o) ? 7 : 0 });
     const pad = fpcAt(a, "bot");
+    // (the pad's layers keep the heights they were closed at: turned over, placeObj mirrors them about PAD_MID)
+    const turn = a.closed && a.turned ? 1 : 0;
     for (const f of ["top", "bot"] as const) {
       const s = a.lam[f];
       if (f === "top" && a.closed) {
-        pose("top", pad, Z.topFpc, 1);
-        if (s) pose(s, pad, Z.topSheet + SHEET.t, 1);
+        pose("top", pad, Z.topFpc, 1, 0, turn);
+        if (s) pose(s, pad, Z.topSheet + SHEET.t, 1, 0, turn);
       } else {
         const xy = fpcAt(a, f);
-        pose(f, xy, s ? Z.fpcOnSheet : Z.fpcBare);
-        if (s) pose(s, xy, Z.sheet);
+        const t = f === "bot" ? turn : 0;
+        pose(f, xy, s ? Z.fpcOnSheet : Z.fpcBare, 0, 0, t);
+        if (s) pose(s, xy, Z.sheet, 0, 0, t);
       }
     }
     for (const s of ["sheetA", "sheetB"] as const) if (!P[s]) pose(s, a.pos[s], Z.sheet);
-    pose("velo", a.velo ? pad : a.pos.velo, a.velo ? Z.velo : 0);
-    for (const c of ["c16", "c32"] as const) pose(c, a.plugged[c] ? [pad[0] + PLUG[c].at[0], pad[1] + PLUG[c].at[1]] : a.pos[c], a.plugged[c] ? PLUG[c].z : 0);
+    pose("velo", a.velo ? pad : a.pos.velo, a.velo ? Z.velo : 0, 0, 0, a.velo ? turn : 0);
+    for (const c of ["c16", "c32"] as const) pose(c, connAt(a, c), a.plugged[c] ? PLUG[c].z : 0);
     // (the Nano's frame is the board's: z = 0 the board's top, its sockets 8.5 mm, so a loose Nano lies 8.5 mm lower)
     pose("nano", a.nano ? nanoSeat() : a.pos.nano, a.nano ? BOARD.t : -8.5, 0, a.nano ? 1 : 0);
     return P;
@@ -388,18 +401,26 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
   let dur = 0;
   let shown: Assembly | null = null;
   let heldNow: Grab | null = null;
-  let bendNow = 0;
-  let bendTo = 0;
-  let bendShown = -1;
   let reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const ease = (u: number) => (u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2);
   const placeObj = (o: Obj, p: Pose) => {
     const g = groups[o];
-    if (o === "nano") return at(g, p.x - NANO_CENTRE[0], p.Y + NANO_CENTRE[1], p.z);
-    at(g, p.x, p.Y, p.z + (p.flip > 0 && p.flip < 1 ? 26 * Math.sin(Math.PI * p.flip) : 0));
-    g.rotation.set(0, Math.PI * p.flip, 0);
+    if (o === "nano") return at(g, p.x - NANO_CENTRE[0], p.Y + NANO_CENTRE[1], p.z + p.up);
+    // a half turn rises as it goes, clear of the mat: the top part onto the pad (flip), the whole pad over (turn). The
+    // pad turns the other way round, its tails up and over: the way the top part turns, they would go through the mat.
+    // Its layers turn as one piece about PAD_MID
+    const arc = (v: number) => (v > 0 && v < 1 ? 26 * Math.sin(Math.PI * v) : 0);
+    const th = Math.PI * p.turn;
+    const d = p.z - PAD_MID;
+    at(g, p.x - (p.turn ? d * Math.sin(th) : 0), p.Y, (p.turn ? PAD_MID + d * Math.cos(th) : p.z) + p.up + arc(p.flip) + arc(p.turn));
+    g.rotation.set(0, Math.PI * (p.flip - p.turn), 0);
   };
-  const lerpPose = (a: Pose, b: Pose, u: number): Pose => ({ x: a.x + (b.x - a.x) * u, Y: a.Y + (b.Y - a.Y) * u, z: a.z + (b.z - a.z) * u, flip: a.flip + (b.flip - a.flip) * u, seat: u < 1 ? a.seat : b.seat });
+  const lerpPose = (a: Pose, b: Pose, u: number, e: number): Pose => {
+    // (a turn keeps its own pace: linear in angle, eased in place)
+    const k = a.flip !== b.flip || a.turn !== b.turn ? u : e;
+    const mix = (p: number, q: number, w = k) => p + (q - p) * w;
+    return { x: mix(a.x, b.x), Y: mix(a.Y, b.Y), z: mix(a.z, b.z), flip: mix(a.flip, b.flip), seat: u < 1 ? a.seat : b.seat, turn: mix(a.turn, b.turn), up: mix(a.up, b.up, e) };
+  };
 
   // the cables: a smooth path from end to end; an end in a port leaves it straight, level with its socket
   const portPose = (p: Port): { at: P3; dir: P2 } => {
@@ -456,18 +477,9 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
     const u = dur > 0 ? Math.min(1, (now - t0) / dur) : 1;
     const e = ease(u);
     for (const o of OBJS) {
-      // (a turn keeps its own pace: linear in angle, eased in place)
-      cur[o] = from[o] && dur > 0 ? lerpPose(from[o], to[o], from[o].flip !== to[o].flip ? u : e) : to[o];
+      cur[o] = from[o] && dur > 0 ? lerpPose(from[o], to[o], u, e) : to[o];
       placeObj(o, cur[o]);
     }
-    // the top tail bends up over the connector once the pad is closed (after the turn)
-    const bu = dur > 0 && bendTo !== bendNow ? Math.min(1, Math.max(0, (u - 0.75) / 0.25)) : 1;
-    const bend = bendNow + (bendTo - bendNow) * bu;
-    if (bend !== bendShown) {
-      bendShown = bend;
-      fpc.top.setBend(-BEND.h * bend);
-    }
-    if (u >= 1) bendNow = bendTo;
     layCables(shown);
     return u < 1;
   };
@@ -482,9 +494,9 @@ export function createScene(host: HTMLElement, theme0: Theme): AsmScene {
     dur = reduce ? 0 : glide;
     // (a turn takes longer)
     if (dur && OBJS.some((o) => from[o].flip !== to[o].flip)) dur = Math.max(dur, 950);
+    // (the whole pad turning over, and going a long way as it does)
+    if (dur && OBJS.some((o) => from[o].turn !== to[o].turn)) dur = Math.max(dur, 1300);
     t0 = performance.now();
-    bendTo = a.closed ? 1 : 0;
-    if (!dur) bendNow = bendTo;
     shown = a;
     if (!apply(t0)) shadowsMoved();
     dirty();

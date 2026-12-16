@@ -11,9 +11,11 @@
          ?w=gripper      Fig 5 alone in a stage-mode box, &size=<w>x<h>; window.__host is its FigureHost
          ?w=teleop       Fig 5's teleop mode in a lesson-like split stage with the teleop-maps widget under it, &size=<w>x<h>;
                          window.__host is its FigureHost
-         ?w=parts        Lesson 1.5's bench (src/widgets/assemble3d/scene.ts) from straight above, every part of one FlexiTac
+         ?w=parts        Lesson 1.4's bench (src/widgets/assemble3d/scene.ts) from straight above, every part of one FlexiTac
                          laid out in two rows (the cover of "From parts to robot", scripts/cover-parts.mjs), &size=<w>x<h>;
                          window.__scene is the scene
+         ?w=built        the same bench with everything put together, seen at an angle (&az=<degrees>, 55 without it):
+                         Lesson 1.4's thumbnail (scripts/cover-parts.mjs), &size=<w>x<h>; window.__scene is the scene
          &theme=light|dark
          &lang=zh        the Chinese pictures (scripts/covers.mjs --lang zh): the site's language and the figure's
          (open it in a window at least 1024 x 640: narrower, the site's stacked layout rules apply) -->
@@ -101,6 +103,35 @@
         const h = Math.max(box.y1 - box.y0 + 2 * pad, (w * H) / W);
         const cy = (box.y0 + box.y1) / 2;
         scene.shoot({ x0: box.x0 - pad, x1: box.x1 + pad, y0: cy - h / 2, y1: cy + h / 2 });
+        window.__scene = scene;
+        window.__stage = stage;
+      } else if (which === "built") {
+        // Lesson 1.4's bench with everything in: the Hint's own moves, one after another (src/widgets/assemble/engine.ts
+        // next()), the pad slid to its place in front of the board as the bench does once the sandwich closes
+        const { createScene } = await import("/src/widgets/assemble3d/scene.ts");
+        const { START_ASSEMBLY, drop, next, toBoard } = await import("/src/widgets/assemble/engine.ts");
+        let a = START_ASSEMBLY();
+        for (let i = 0, m = next(a); m && i < 40; i++, m = next(a)) {
+          const d = drop(a, m.grab, m.to, m.to);
+          if (!d.joined) throw new Error(`the Hint's move did not join: ${m.goal}`);
+          a = toBoard(d.a) ?? d.a;
+        }
+        const stage = document.createElement("div");
+        stage.className = "parts-stage";
+        stage.style.cssText = `position:relative;width:${W}px;height:${H}px;overflow:hidden`;
+        document.body.append(stage);
+        // (the view's own margins are for the bench's controls: drawn a quarter larger, its middle fills the picture)
+        const K = 1.25;
+        const inner = document.createElement("div");
+        inner.style.cssText = `position:absolute;left:${(-(K - 1) / 2) * W}px;top:${(-(K - 1) / 2) * H}px;width:${W * K}px;height:${H * K}px`;
+        stage.append(inner);
+        const scene = createScene(inner, theme);
+        scene.resize(W * K, H * K);
+        scene.show(a);
+        scene.power(true);
+        // (no progress card under this view)
+        scene.room(50);
+        scene.home("end", false, Number(q.get("az") ?? 55));
         window.__scene = scene;
         window.__stage = stage;
       } else if (which === "teleop") {

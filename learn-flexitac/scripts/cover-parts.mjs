@@ -1,9 +1,13 @@
-// The home page's cover for "From parts to robot" (Lessons 1.5-1.6): every part of one FlexiTac laid out on Lesson 1.5's
-// bench, seen from straight above (scripts/covers.html?w=parts, the layout is there; the bench is
-// src/widgets/assemble3d/scene.ts, shoot()).
-//   public/media/covers/parts-{light,dark}.webp   880 x 605 (16 : 11, the home cards' picture box), no words in it
-// Drawn at twice that size and scaled down. Needs Chrome, ffmpeg and THIS SITE'S DEV SERVER (it serves covers.html):
-//   npx vite --port 8975 --strictPort     then     node scripts/cover-parts.mjs [--port 8975] [--png <dir>]
+// The two pictures taken of Lesson 1.4's assembly bench (src/widgets/assemble3d/scene.ts), neither with words in it:
+//   public/media/covers/parts-{light,dark}.webp   880 x 605 (16 : 11, the home cards' picture box): the home page's cover
+//                                                 for "Build it", every part of one FlexiTac laid out on the bench, seen
+//                                                 from straight above (scripts/covers.html?w=parts; scene.ts shoot())
+//   public/thumbs/L19-{light,dark}.webp           560 x 392: Lesson 1.4's thumbnail, the bench with everything put
+//                                                 together, seen at an angle (scripts/covers.html?w=built)
+// Take both again whenever a part's shape or place on the bench changes. Drawn at twice their size and scaled down.
+// Needs Chrome, ffmpeg and THIS SITE'S DEV SERVER (it serves covers.html):
+//   npx vite --port 8975 --strictPort     then     node scripts/cover-parts.mjs [--port 8975] [--png <dir>] [--az <deg>]
+// (--az: the thumbnail's camera, turned round the bench by that many degrees, to try another angle than covers.html's own)
 // Self-contained (Chrome's DevTools protocol over Node's WebSocket), unlike scripts/covers.mjs, which needs the
 // anatomy repo's helpers.
 import { execFileSync, spawn } from "node:child_process";
@@ -18,10 +22,11 @@ const argOf = (n) => (argv.includes(`--${n}`) ? argv[argv.indexOf(`--${n}`) + 1]
 const base = `http://127.0.0.1:${argOf("port") ?? "8975"}`;
 const keepPng = argOf("png") ? resolve(argOf("png")) : null;
 if (keepPng) mkdirSync(keepPng, { recursive: true });
-const out = join(root, "public/media/covers");
-mkdirSync(out, { recursive: true });
-const COVER = [880, 605];
-const [W, H] = [COVER[0] * 2, COVER[1] * 2];
+// (what covers.html draws, the picture's size, where it goes, its webp quality: the covers' and the thumbnails')
+const SHOTS = [
+  { w: "parts", size: [880, 605], dst: (theme) => `public/media/covers/parts-${theme}.webp`, quality: "82" },
+  { w: "built", size: [560, 392], dst: (theme) => `public/thumbs/L19-${theme}.webp`, quality: "72" },
+];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const tmp = mkdtempSync(join(tmpdir(), "lf-cover-parts-"));
@@ -61,10 +66,11 @@ try {
     return r.result?.result?.value;
   };
   await send("Page.enable");
-  await send("Emulation.setDeviceMetricsOverride", { width: W + 40, height: H + 40, deviceScaleFactor: 1, mobile: false });
-
+  for (const { w, size, dst: dstOf, quality } of SHOTS)
   for (const theme of ["light", "dark"]) {
-    await send("Page.navigate", { url: `${base}/scripts/covers.html?w=parts&theme=${theme}&size=${W}x${H}` });
+    const [W, H] = [size[0] * 2, size[1] * 2];
+    await send("Emulation.setDeviceMetricsOverride", { width: W + 40, height: H + 40, deviceScaleFactor: 1, mobile: false });
+    await send("Page.navigate", { url: `${base}/scripts/covers.html?w=${w}&theme=${theme}&size=${W}x${H}${argOf("az") ? `&az=${argOf("az")}` : ""}` });
     for (let i = 0; i < 150 && !(await ev("Boolean(window.__ready && window.__scene)").catch(() => false)); i++) await wait(100);
     if (!(await ev("Boolean(window.__scene)"))) throw new Error("the bench did not come up (is the dev server running?)");
     // (the textures and the shadow map settle)
@@ -73,12 +79,13 @@ try {
     await wait(500);
     const r = await ev(`(()=>{const e=window.__stage.getBoundingClientRect();return {x:e.left+scrollX,y:e.top+scrollY,width:e.width,height:e.height}})()`);
     const shot = await send("Page.captureScreenshot", { format: "png", clip: { ...r, scale: 1 }, captureBeyondViewport: true });
-    const png = join(tmp, `parts-${theme}.png`);
+    const png = join(tmp, `${w}-${theme}.png`);
     writeFileSync(png, Buffer.from(shot.result.data, "base64"));
-    if (keepPng) writeFileSync(join(keepPng, `parts-${theme}.png`), Buffer.from(shot.result.data, "base64"));
-    const dst = join(out, `parts-${theme}.webp`);
-    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-vf", `scale=${COVER[0]}:${COVER[1]}:flags=lanczos`, "-c:v", "libwebp", "-quality", "82", "-compression_level", "6", dst]);
-    console.log("wrote", dst.replace(root + "/", ""));
+    if (keepPng) writeFileSync(join(keepPng, `${w}-${theme}.png`), Buffer.from(shot.result.data, "base64"));
+    const dst = join(root, dstOf(theme));
+    mkdirSync(dirname(dst), { recursive: true });
+    execFileSync("ffmpeg", ["-v", "error", "-y", "-i", png, "-vf", `scale=${size[0]}:${size[1]}:flags=lanczos`, "-c:v", "libwebp", "-quality", quality, "-compression_level", "6", dst]);
+    console.log("wrote", dstOf(theme));
   }
   ws.close();
 } finally {

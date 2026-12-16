@@ -58,6 +58,15 @@ npm run preview        # serve dist/
   --strictPort`; it serves `scripts/covers.html`) re-makes the Section 2 and 3 chapter covers,
   `public/media/covers/<name>-{light,dark}.webp` (880 × 605: mount, grasp, next, points, springs, loop) and the
   lesson thumbnails `L07`–`L14` from Fig 5 and the simulation cards (`--only mount,L07` for some of them).
+- **`node scripts/cover-parts.mjs --port <p>`** (the same dev server) re-makes the two pictures taken of Lesson 1.4's
+  assembly bench: the "Build it" cover `public/media/covers/parts-{light,dark}.webp` (every part laid out, from
+  above) and the lesson's thumbnail `public/thumbs/L19-{light,dark}.webp` (everything put together, at an angle).
+  Run it whenever a part's shape or place on the bench changes.
+- **Lesson 1.4's bench is not the Gerbers' in two things** (2026-12-15; `src/widgets/assemble/geometry.ts` has the
+  reasons). The top FPC's tail is drawn 23.47 mm shorter, so the two extenders lie side by side instead of one on the
+  other. And the finished pad turns over on its way to the board, so the 32 gold fingers end in front of FPC2 and
+  the 12 in front of FPC1, and both cables run straight. Every other drawing of the top FPC in the course keeps the
+  real tail. The lesson's own text says so.
 - **`bash scripts/explore-review.sh [base] [outDir]`** (against `npx vite preview --port 4322`) is the end-to-end
   explore review used for the integration pass (one run: `scripts/explore-review.mjs <base> <outDir> <lessonId> <n>
   <w> <h> light|dark [link|-]`). Screenshots go to `review/explore/`, named
@@ -397,6 +406,7 @@ index.html                 shell + pre-paint theme stamp
 vite.config.ts             @shared alias, fs.allow, relative base
 scripts/sync-figures.mjs   figures -> public/figures
 scripts/thumbs.mjs         figure + lesson thumbnails -> public/thumbs/*.webp
+scripts/cover-parts.mjs    Lesson 1.4's bench -> the "Build it" cover and thumbnail L19
 scripts/check.mjs          CDP smoke test
 scripts/chrome-port.mjs    the DevTools port of a Chrome the scripts start (their own helper, no other repository needed)
 scripts/explore-review.*   end-to-end explore review (all lessons, both themes, phones)
